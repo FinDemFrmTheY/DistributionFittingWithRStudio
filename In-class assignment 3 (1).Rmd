@@ -1,0 +1,208 @@
+---
+title: "In-class assignment 3"
+author: "STT 461"
+date: "2024-01-17"
+output: pdf_document
+---
+
+## In-class practice
+
+### Task 1
+
+Practice with he d,p,q,r functions of the binomial and geometric random variables.
+
+1. Find the summation of a random sample of 10 values drawn from a Binom(n=12, p = 0.7) and a random sample of 10 values drawn from a Geometric(p = 0.2).
+```{r}
+#parameters
+p1 <- .2
+n=12
+p2=.7
+samples=10
+
+#Generate random samples
+sample_binom <- rbinom(samples, n, p2)
+sample_geometric <- rgeom(samples, p1)
+
+# Calculate the sum
+sum_binom <- sum(sample_binom)
+sum_geometric <- sum(sample_geometric)
+
+# Print the results
+print(c("Sum of Binomial sample:", sum_binom))
+cat("Sum of Geometric sample:", sum_geometric, "\n")
+```
+
+2. Find the 65th percentile of the Binom(n=12, p = 0.7) and of a Geometric(p = 0.2).
+```{r}
+#set parameters
+p1=.7
+n=12
+p2=.2
+samples=10
+
+#quantile
+bpercentile_65 <- quantile(sample_binom, 0.65)
+gpercentile_65 <- quantile(sample_geometric, 0.65)
+print(c("the 65th percentile of both binomial and geometric are", bpercentile_65, 'and', gpercentile_65, 'respectivly' ))
+```
+
+3. A die is tossed until the first six occurs. What is the probability that it takes 4 or more tosses?
+```{r}
+# Probability of rolling a six
+p_six <- 1/6
+
+# Calculate the probability of taking 4 or more tosses
+prob_4_or_more <- (1 - p_six)^(4 - 1)
+
+# Print the result
+cat("Probability of taking 4 or more tosses:", prob_4_or_more, "\n") #can also use print(c())
+```
+
+4. Professional basketball player Steve Nash was a 90% free-throw shooter over his career. If Steve Nash starts shooting free throws, how many would he expect to make before missing one? What is the probability that he could make 20 in a row?
+
+```{r}
+#set parameters
+pfree = .9
+
+#calc prob of making 20
+prob20ormore=(1-pfree)^(10-1)
+
+#print result
+cat("Probability of taking 4 or more tosses:", prob20ormore, "\n") #can also use print(c())
+```
+
+
+### Task 2
+
+Using the [rbernoulli](https://www.rdocumentation.org/packages/purrr/versions/1.0.2/topics/rbernoulli) function:
+
+You will need to install the package _purrr_ first.
+Uncomment and run the following:
+
+```{r}
+install.packages("purrr")
+library("purrr")
+```
+
+1. Simulate the 100 values of a Binomial variable of $n=10$ trials with probability of success $p=0.2$.
+```{r}
+#rbernoulli(n, p)
+#rbernoulli(10, .2)
+#i cannot get my code to work
+```
+
+2. Simulating the 50000 values of a Binomial variable of $n=10$ trials with probability of success $p=0.2$ and finding the mean of those simulations, is it close to the theoretical mean of $E(X)=np$?
+```{r}
+# Set parameters
+n <- 10
+p <- 0.2
+num_simulations <- 50000
+
+# Simulate 50000 values from a Binomial distribution
+simulated_values <- rbinom(num_simulations, n, p)
+
+# Calculate the mean of the simulated values
+mean_simulated <- mean(simulated_values)
+
+# Calculate the theoretical mean
+mean_theoretical <- n * p
+
+# Print the results
+cat("Simulated mean:", mean_simulated, "\n")
+cat("Theoretical mean:", mean_theoretical, "\n")
+```
+
+### Task 3 
+
+Use the dbinom, pbinom,rbinom to complete this task.
+
+In October 2020, the YouTuber called “Dream” posted a speedrun of Minecraft and was accused of cheating.
+
+In Minecraft, when you kill a blaze, you have a 50% chance of getting a blaze rod. Dream got 211 blaze rods after killing 305 blazes.
+```{r}
+#this code is from chatgpt
+# Set parameters
+n_blazes <- 305
+p_blaze_rod <- 0.5
+blaze_rod_goal <- 211
+
+# 1. Expected number of blaze rods when killing 305 blazes
+expected_blaze_rods <- n_blazes * p_blaze_rod
+cat("Expected number of blaze rods:", expected_blaze_rods, "\n")
+
+# 2. Probability of getting 211 or more blaze rods
+prob_211_or_more <- 1 - pbinom(blaze_rod_goal - 1, n_blazes, p_blaze_rod)
+cat("Probability of getting 211 or more blaze rods:", prob_211_or_more, "\n")
+
+# 3. Simulation to check if Dream was cheating
+simulated_blaze_rods <- rbinom(10000, n_blazes, p_blaze_rod)
+simulated_prob <- mean(simulated_blaze_rods >= blaze_rod_goal)
+cat("Simulated probability of getting 211 or more blaze rods:", simulated_prob, "\n")
+```
+
+1. If you kill 305 blazes, what is the expected number of blaze rods you receive?
+152.5
+2. What is the probability of getting 211 or more blaze rods after killing 305 blazes?
+very low
+3. Do you think Dream was cheating?
+no dream plays the game a lot im sure this is just a lucky run compared to the rest
+### Task 4
+
+Let $X$ be a discrete random variable with probability mass function given by
+
+x|p(x)
+-- | --
+0|1/4
+1 | 1/2
+2 |1/8
+3|1/8
+
+1. Find the pmf and expected value of $Y=X-1$.
+```{r}
+#set parameters
+x <- c(0,1,2,3)
+px <- c(.25, .5, .125, .125)
+xlist <- sample(x = x, size = 1, prob = px, replace = TRUE)
+
+#solve
+y <- x - 1
+py <- px
+expected_value_y <- sum(y * py)
+cat("PMF of Y:", paste(y, py), "\n")
+cat("Expected value of Y:", expected_value_y, "\n")
+```
+
+2.Find the pmf and expected value of $U=X^2$.
+```{r}
+u <- x^2
+pu <- px
+expected_value_u <- sum(u * pu)
+cat("PMF of U:", paste(u, pu), "\n")
+cat("Expected value of U:", expected_value_u, "\n")
+```
+
+3. Find the pmf and expected value of $V = (X-1)^2$
+```{r}
+v <- (x - 1)^2
+pv <- px
+expected_value_v <- sum(v * pv)
+cat("PMF of V:", paste(v, pv), "\n")
+cat("Expected value of V:", expected_value_v, "\n")
+```
+
+4. Use _sample_ to create a sample of size 10,000 from $X$ and estimate $P(X=1)$ from your sample. Your result should be close to 1/2.
+```{r}
+sample_size <- 10000
+sample_x <- sample(x, size = sample_size, prob = px, replace = TRUE)
+estimated_prob_x_1 <- sum(sample_x == 1) / sample_size
+cat("Estimated P(X = 1):", estimated_prob_x_1, "\n")
+```
+	
+5. Use _table_ on your sample to estimate the pmf of $X$ from your sample. Your result should be similar to the pmf given in the problem.
+```{r}
+estimated_pmf_x <- table(sample_x) / sample_size
+cat("Estimated PMF of X:", paste(names(estimated_pmf_x), estimated_pmf_x), "\n")
+```
+
+
+

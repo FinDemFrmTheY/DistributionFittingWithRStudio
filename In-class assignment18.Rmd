@@ -1,0 +1,297 @@
+---
+title: "In-class Assignment 17"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-21"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Correlation and Geometry of regression.
+
+## Correlation
+
+How can we choose variables that might have a linear relationship and
+hence a linear regression model would be reasonable to be used?
+
+A measurement of the strength of the linear relationship between two
+variables is the correlation coefficient $\rho$.
+
+The correlation $\rho$ of random variables X and Y is:
+
+1.  a number between -1 and 1
+
+2.  positive when X and Y tend to be large together and small together
+
+3.  is negative when large X values tend to accompany small Y values and
+    vice versa.
+
+4.  0 when there is no linear relationship
+
+5.  1 or -1 only when X and Y have an exact linear relationship.
+
+If $X$ and $Y$ have means and standard deviation
+$\mu_X, \mu_Y, \sigma_X, \sigma_Y$ then,
+
+$$\rho_{X,Y} = \frac{E[(X-\mu_X)(Y-\mu_Y)]}{\sigma_X\sigma_Y}= \frac{Cov(X,Y)}{\sigma_X\sigma_Y}$$
+We rarely know $\mu_X, \mu_Y, \sigma_X, \sigma_Y$, so we tend to use an
+estimate of the correlation coefficient using sample information.
+
+This is called the sample correlation coefficient and it is equal to:
+
+$$ r = \frac{1}{n-1}\sum_{i=1}^n(\frac{x_i - \bar{x}}{s_x})(\frac{y_i - \bar{y}}{s_y})$$
+
+-   Notice that $r$ is symmetric in x and y and hence independent of the
+    assignment of the explanatory and response variable.
+
+### Examples using *cor()*
+
+-   Recall the Formaldehyde data
+
+```{r, message =FALSE}
+
+library(tidyverse)
+
+Formaldehyde %>% ggplot(aes(x = carb, y = optden)) +
+geom_point() +
+geom_abline(intercept = 0.005086, slope = 0.876286)
+```
+
+We observe a very strong relationship between carb and optden. This is
+validated by the sample correlation coefficient of the two variables,
+which can be calculated to be 0.9995, using the function *cor()*
+
+```{r}
+cor(Formaldehyde$carb, Formaldehyde$optden)
+```
+
+-   The package palmerpenguins, includes the data set penguins which
+    includes measurements of three species of penguins. Run
+    install.packages("palmerpenguins") in your console to install the
+    package and access the data.
+
+```{r}
+peng_data <- palmerpenguins::penguins
+
+```
+
+Let's explore the strength of the linear relationship between
+*flipper_length_mm* and *body_mass_g*.
+
+```{r}
+peng_data %>%
+ggplot(aes(x = flipper_length_mm, y = body_mass_g, color = species)) +
+geom_point(size = 1) + coord_fixed(ratio=0.015) +
+facet_wrap(vars(species))
+
+```
+
+```{r}
+peng_data %>%
+group_by(species) %>%
+summarize(r = cor(flipper_length_mm, body_mass_g, use = "complete.obs"))
+
+```
+
+-   Gentoo penguins have the strongest linear relationship between
+    flipper length and body mass, with r = 0.703.
+
+-   The Adelie penguins have the weakest, with r = 0.468.
+
+-   The difference is visible in the plots, where the points for Adelie
+    penguins have a looser clustering.
+
+-   All three scatterplots do exhibit a clear linear pattern.
+
+The data set child_tasks is available in the fosdata package:
+
+```{r}
+child_tasks <- fosdata::child_tasks
+```
+
+It contains results from a study in which 68 children were tested at a
+variety of executive function tasks. The variable stt_cv_trail_b_secs
+measures the speed at which the child can complete a “connect the dots”
+task called the “Shape Trail Test (STT)”
+
+```{r}
+r <- cor(child_tasks$age_in_months,child_tasks$stt_cv_trail_b_secs)
+
+cat('The correlarion between age and time to complete the task is',r)
+
+cat('A linear regression model for age and time to complete the task is')
+
+task_time_model <- lm(data = child_tasks, stt_cv_trail_b_secs~age_in_months)
+task_time_model
+
+child_tasks %>%
+ggplot(aes(x = age_in_months, y = stt_cv_trail_b_secs)) +
+geom_point() +
+geom_abline(slope = task_time_model$coefficients[2],
+            intercept = task_time_model$coefficients[1])
+
+```
+
+It it reasonable to believe (by experience and not through statistical
+analysis) that there is a causal relationship between a child’s age and
+their ability to connect dots quickly.
+
+As children age, they get better at most things.
+
+**However, correlation is not causation.**
+
+There are many reasons why two variables might be correlated, and x
+causes y is only one of them.
+
+As a simple example, the size of children’s shoes is correlated with
+their reading ability.
+
+However, you cannot buy a child bigger shoes and expect that to make
+them a better reader.
+
+The correlation between shoe size and reading ability is due to a common
+cause: age.
+
+In this example, age is a lurking or confounding variable, important to
+our understanding of both shoe size and reading ability, but not
+included in the correlation.
+
+## Geometry of regression
+
+We assume data is given as $(x_1, y_1), ... ,(x_n, y_n)$, and that the
+sample means and standard deviations of the data are
+$\bar{x}, \bar{y}, s_x, s_y$
+
+Last time we saw that the least squares regression line,
+$$\hat{y} = \hat{\beta}_0 + \hat{\beta}_1x$$, is the one which has
+intercept $\hat{\beta}_0$ and slope $\hat{\beta}_0$, which
+
+minimize $$SSE(b_0, b_1) = \sum_{i=1}^n (y_i -(b_0 + b_1x_i))^2$$.
+
+*Theorem* The least squares regression line :
+
+1.  Passes through the point $(\bar{x}, \bar{y})$
+2.  Has slope $\hat{\beta}_1 = r \frac{s_y}{s_x}$
+
+The minimum of SSE will occur when both partial derivatives of SSE
+vanish. That is, the least squares regression line satisfies:
+
+$$\frac{\partial SSE(\hat{\beta}_0, \hat{\beta}_1)}{\partial b_0}=0$$
+and
+
+$$\frac{\partial SSE(\hat{\beta}_0, \hat{\beta}_1)}{\partial b_1}=0$$
+
+First,
+
+$$\frac{\partial SSE}{\partial b_0}= 2\sum_i(y_i -b_0 - b_1x_i)$$
+
+Setting this equal to zero and dividing by n we get that
+$$ 0 = \frac{1}{n}\sum_i(y_i -b_0 - b_1x_i) = \bar{y} - b_0 - b_1\bar{x}$$
+Hence, the least squares regression line goes through the point
+$(\bar{x}, \bar{y})$ and
+$\hat{\beta_0} = \bar{y} - \hat{\beta}_1\bar{x}$
+
+Observe that the slope of the regression line won’t change if we shift
+all data points along either the x-axis or y-axis.
+
+So from here on, we assume that both $\bar{x} =0$ and $\bar{y}=0$. This
+will simplify the formulas for $s_x, s_y$
+
+$s_x = \sqrt{\frac{\sum(x-x_i)^2}{n-1}} \rightarrow \sum_ix_i^2 = (n-1)s_x^2$
+
+and
+
+$r = \frac{1}{n-1}\sum_{i=1}^n(\frac{x_i - \bar{x}}{s_x})(\frac{y_i - \bar{y}}{s_y})\rightarrow \sum_ix_iy_i = (n-1)s_xs_y$
+
+So now
+
+$\frac{\partial SSE}{\partial b_1}=-2\sum_i(y_i -b_0 - b_1x_i)x_i$
+
+and setting it equal to zero,
+
+$$0 = \sum_ix_iy_i -b_0\sum_ix_i-b_1\sum_ix_i^2$$ Since $\bar{x}=0$ the
+middle sum vanishes, and we have $$0 = (n-1)s_Xs_yr - b_1(n-1)s_x^2$$
+solving for $b1$ we get that $\hat{\beta}_1 = r\frac{s_y}{s_x}$
+
+Also, since $\hat{\beta_0} = \bar{y} - r\frac{s_y}{s_x}\bar{x}$
+
+# Tasks
+
+## Task 1
+
+Consider the penguins data set in the palmerpenguins package. Suppose we
+model the relationship of body_mass_g and flipper_length_mm only for
+gentoo penguins.
+
+### Restrict to gentoo penguins and find the sum of squared error associated with the line body_mass_g = -3037.2 +34.6flipper_length_mm
+
+```{r}
+#bmg = -3037.2 + 34.6 * flipperlength
+
+gentoo_data <- peng_data %>% filter(species == 'Gentoo')
+yhat <- -3037.2 + 34.6 * gentoo_data$flipper_length_mm
+
+#SSE = sum(yi - ybar)^2
+# SSEind = c()
+# for (i in seq_along(gentoo_data$flipper_length_mm)){
+#   min = (gentoo_data$flipper_length_mm[i]-bmg[i])^2
+#   SSEind[i] = min
+# }
+
+SSE = sum((gentoo_data$body_mass_g-yhat)^2, na.rm=TRUE)
+SSE
+```
+
+### Find the equation of the regression line for body_mass_g on flipper_length_mm for gentoo penguins using lm().
+
+```{r}
+#lm(formula, data)
+MODEL <- lm(gentoo_data$body_mass_g ~ gentoo_data$flipper_length_mm, gentoo_data)
+MODEL
+#results say line will be y = 54.62*x - 6787.28
+```
+
+### Find the sum of squared error for the best fit line you found in part (2) and compare with your answer to part (1). Hint you can use the function residuals.
+
+```{r}
+
+
+#SSE = sum(yi - ybar)^2
+# SSEind = c()
+# for (i in seq_along(gentoo_data$flipper_length_mm)){
+#   min = (gentoo_data$flipper_length_mm[i]-bmg[i])^2
+#   SSEind[i] = min
+# }
+
+SSE = sum((residuals(MODEL))^2, na.rm=TRUE)
+SSE
+```
+
+## Task 2
+
+The data frame datasaurus_dozen is part of the datasauRus package. This
+data is actually 13 data sets, each one specified by a different value
+of the dataset variable.
+
+### Install the package datasauRus by running in your console install.packages("datasauRus"). Load the dataset datasaurus_dozen
+
+```{r}
+datasaurus <- datasauRus::datasaurus_dozen
+```
+
+### For each of the 13 data sets, compute $\bar{x}, \bar{y},s_x,s_y$ and the correlation $r$ between x and y. Hint: use tidyverse functions as in the penguins example.What do you observe?
+
+```{r}
+
+```
+
+### Plot a few of the individual data sets (including dino) and describe what you see in regards to the shape of the data. The filter function of tidyverse can help you select different datasets.

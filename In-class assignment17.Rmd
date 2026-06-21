@@ -1,0 +1,372 @@
+---
+title: "In-class Assignment 17"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-21"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# The $\chi^2$ test of independcence and introduction to Linear Regression.
+
+## The $\chi^2$ test of independcence
+
+In the test of independence, we assume that the levels of two
+categorical variables A and B are both random.
+
+In this case, we are testing
+
+Ho : A and B are independent random variables
+
+vs
+
+Ha: A and B are not independent.
+
+If A has n levels and B has m levels and N=m+n, then the data of A,B are
+organized as follows:
+
+|     |     | A1       | A2       | ...  | An       |     |
+|-----|-----|----------|----------|------|----------|-----|
+|     | B1  | $X_{11}$ | $X_{12}$ | ...  | $X_{1n}$ |     |
+|     | B2  | $X_{21}$ | $X_{22}$ | .... | $X_{2n}$ |     |
+|     | ... | ...      | ...      | ...  | ...      |     |
+|     | Bm  | $X_{m1}$ | $X_{m2}$ | ...  | $X_{mn}$ |     |
+
+The probability of an observation to be on the cell of the i-th row and
+j-th column is denoted with $p_{ij} = a_ib_j$ and has a natural
+interpretation, *assuming that the Ho is true* as
+
+$p_{ij} = P(A = Ai \cap B = B_j ) = P(A = A_i)P(B = B_j ) = \frac{1}{N}\sum_{j}X_{ij} \cdot \frac{1}{N}\sum_{i}X_{ij} = a_ib_j$.
+
+It follows that the expected counts assuming that the Ho is true are:
+
+$$E[X_{ij}] = Np_{ij} = Na_ib_j$$ The $\chi^2$ test statistic
+
+$$\chi^2 = \sum_{i,j} \frac{(X_{ij} - E[X_{ij}])^2}{E[X_{ij}]}$$ can be
+used to measure how different the table of observed counts is from the
+table of expected counts.
+
+*Conditions* T he $\chi^2$ test statistic follows the $\chi^2$
+distribution with $df = (n-1)(m-1)$ if:
+
+-   Under the Ho, $E[X_{ij}] > 5$ for every $i,j$.
+
+Notice that df = (n-1)(m-1), because:
+
+-   There are mn cells, so mn terms in the summation of the $\chi^2$
+    test statistic.
+
+-   There are m + n marginal probabilities $a_i$ and $b_j$ estimated
+    from the data, and $\sum_i a_i =1$ and $\sum_i b_i =1$, so we lose
+    m+n-2 df.
+
+All cell counts must add to N ($\sum_{i,j}X_{ij} = N$), losing one df.
+
+-   Hence, df = mn-(m+n-2)-1 = (m-1)(n-1)
+
+### Example with chisq.test()
+
+Are grove snail color and banding patterns related?
+
+Ho : Color and Banding are independent random variables
+
+vs
+
+Ha: Color and Banding are not independent.
+
+```{r, message=FALSE}
+library(tidyverse)
+snail_data <- fosdata::snails
+snailtable <- xtabs(Count ~ Color + Banding, data = snail_data)
+snailtable
+
+chisq.test(snailtable)
+```
+
+We have strong eveidence against the null hypothesis, so we are inclined
+to believe that color and banding are related. Every banding type is
+associated with different colors.
+
+### Reproduce the results of chisq.test() of independence
+
+First we need to find the $a_i$'s and $b_j$'s to be able to calculate
+the expected counts.
+
+Notice that those are the row totals and column totals divided by N
+
+```{r}
+#a_i s
+
+a_color <- snailtable %>%
+marginSums(margin = 1) %>%
+proportions()
+a_color
+
+#b_j s
+
+b_band <- snailtable %>%
+marginSums(margin = 2) %>%
+proportions()
+b_band
+```
+
+Recall that $E[X_{ij}] = Np_{ij} = Na_ib_j$
+
+We will use matrix multiplication, \*\*%\*% **to find all**
+$p_{ij}=a_ib_j$ and the transpose of a matrix which can be obtain with
+t()\*\*.
+
+```{r}
+N = sum(snail_data$Count)
+N
+
+# expected probabilities
+p_ij <- a_color %*% t(b_band)
+p_ij
+
+# expected counts
+
+expected <- N*p_ij 
+
+round(expected, 1)
+
+```
+
+Notice that every cell on the expected counts table has more than 5
+counts; the conditions for the $\chi^2$ test are met. This is actually
+something that we need to check before we proceed with the test, even if
+we use *chisq.test()* function.
+
+Now we calculate the $\chi^2$ test statistic
+$\chi^2 = \sum_{i,j} \frac{(X_{ij} - E[X_{ij}])^2}{E[X_{ij}]}$ and the
+p-value using a $\chi^2$ distribution with df = (n-1)(m-1) = (4-1)(3-1)
+= 6.
+
+```{r}
+chi2 <- sum((snailtable - expected)^2 / expected)
+chi2
+
+pchisq(chi2, df = 6, lower.tail = FALSE)
+```
+
+We have strong eveidence against the null hypothesis, so we are inclined
+to believe that color and banding are related. Every banding type is
+associated with different colors.
+
+```{r}
+library(ggplot2)
+
+((snailtable - expected)^2 / expected) %>%
+as.data.frame() %>%
+ggplot(aes(x = Banding, y = Color, fill = Freq)) +
+geom_tile() +
+scale_fill_gradient(low = "white", high = "red")
+```
+
+## Introduction to Simple Linear Regression
+
+Consider the data Formaldehyde, which is built into R.
+
+```{r}
+form <- Formaldehyde
+head(form, n=7)
+```
+
+In this experiment, a container of the carbohydrate formaldehyde of
+known concentration *carb* was tested for its optical density *optden*
+(a measure of how much light passes through the liquid). The variable
+*carb* is called the *explanatory variable*, denoted in formulas by x.
+
+Explanatory variables are also sometimes called predictor variables or
+independent variables.
+
+The optden variable is the *response variable* y.
+
+A plot of this data shows a nearly linear relationship between the
+concentration of formaldehyde and the optical density of the solution:
+
+```{r}
+Formaldehyde %>%
+ggplot(aes(x = carb, y = optden)) +
+geom_point()
+```
+
+*The goal of simple linear regression* is to find a line that fits the
+data. The resulting line is called the regression line or the best fit
+line.
+
+R calculates this line with the lm command, which stands for linear
+model:
+
+```{r}
+lm(optden ~ carb, data = Formaldehyde)
+```
+
+In the lm command, the first argument is a formula.
+
+We read the tilde character as “explained by,” so that the formula says
+that optden is explained by carb.
+
+The output gives the coefficients of a linear equation
+
+$$ \hat{optden} = 0.0050806 + 0.876286\cdot carb$$ The hat on optden
+above to indicate that if we plug in a value for carb, we get an
+*estimated value* for optden. The ggplot geom geom_abline can plot a
+line given an intercept and slope.
+
+```{r}
+Formaldehyde %>% ggplot(aes(x = carb, y = optden)) +
+geom_point() +
+geom_abline(intercept = 0.005086, slope = 0.876286)
+```
+
+### How to find the coefficients of the linear regression model?
+
+Assume data comes in the form of ordered pairs
+$(x_1, y_1), . . . ,(x_n, y_n)$. Values of the slope b1 and the
+intercept b0 describe a line $b_0 + b_1x$.
+
+Among all choices of $b_0$ and $b_1$, there should be one which comes
+closest to following the ordered pairs $(x_1, y_1), . . . ,(x_n, y_n)$.
+
+For each value of $x_i$, the line with intercept $b_0$ and slope $b_1$
+goes through the point $b_0 + b_1x_i$.
+
+The error associated with b0 and b1 at xi is the difference between the
+observed value $y_i$ and the value of the line at $x_i$ , namely
+$y_i -(b_0 + b_1x_i)$.
+
+This error is the vertical distance between the actual value of the data
+$y_i$ and the value estimated by our line.
+
+*Definition*
+
+The regression line for points $(x_1, y_1), . . . ,(x_n, y_n)$ is the
+line which minimizes the sum of squared errors (SSE):
+
+$$ SSE(b_0, b_1) = \sum_{i=1}^n (y_i -(b_0 + b_1x_i))^2$$
+
+We denote the values of $b_0$ and $b_1$ that minimize the SSE by
+$\hat{\beta_0}$, $\hat{\beta_1}$ so the regression line is given by
+$hat{y} = \hat{\beta_0} +\hat{\beta_1}x$.
+
+The lm command returns the errors and the predictions $\hat(y)$
+
+```{r}
+Formaldehyde_model <- lm(optden ~ carb, data = Formaldehyde)
+Formaldehyde_model$residuals
+
+predict(Formaldehyde_model, newdata = data.frame(carb=0.6))
+
+```
+
+# Tasks
+
+## Task 1
+
+Consider the sharks data set in the fosdata package. Participants were
+assigned to listen to either silence, ominous music, or uplifting music
+while watching a video about sharks. They then ranked sharks on various
+scales, one of them was how dangerous sharks are, recorded in variable
+dangerous.
+
+We convert the dangerous variable to a categorical variable with 3
+levels:
+
+```{r}
+sharks <- fosdata:: sharks
+sharks$dangerous <- as.numeric(sharks$dangerous)
+class(sharks$dangerous)
+table(sharks$dangerous)
+
+group_1 <- sharks$dangerous < 4
+group_2 <- sharks$dangerous >= 4 & sharks$dangerous < 7
+group_3 <- sharks$dangerous > 6
+
+sharks[group_1,4] <- "less_than_4"
+sharks[group_2,4 ] <- "4_to_6"
+sharks[group_3,4] <- "more_than_6" 
+
+
+sharks$dangerous <- factor(sharks$dangerous, 
+                           levels = c("less_than_4",
+                                      "4_to_6",
+                                      "more_than_6" ))
+
+table(sharks$dangerous)
+```
+
+### Create a cross table of the type of music listened to and the response to dangerous; “how well does dangerous describe sharks.”
+
+```{r}
+# Create the cross table
+cross_table <- table(sharks$music, sharks$dangerous)
+
+# Print the cross table
+print(cross_table)
+```
+
+### Write the null and alternative to test if the type of music is related to the rating of sharks as dangerous.
+
+```{r}
+#Null hypothesis (H0):  type of music and the rating of dangerous are independent.
+#Alternative hypothesis (H1): type of music and the rating of sharks as dangerous are not independent
+```
+
+### Check if the conditions for the $\chi^2$ test are met.
+
+```{r}
+cross_table <- table(sharks$music, sharks$dangerous)
+
+
+expected_counts <- chisq.test(cross_table)$expected
+print(expected_counts)
+```
+
+### Conduct the test without chisq.test()
+
+```{r}
+pchisq(expected_counts, df = 6, lower.tail = FALSE)
+```
+
+### Conduct the test with chisq.test() and write your conclusions.
+
+```{r}
+#dawg what
+```
+
+## Task 2
+
+The built-in data set *faithful* gives data on eruptions of the Old
+Faithful Geyser in Yellowstone National Park. Each observation has a
+length of time the eruption lasted (eruptions) and the length of time
+until the next eruption (waiting), both in minutes.
+
+### Find the equation of the regression line to explain waiting as a function of eruptions.
+
+```{r}
+# Load the dataset
+data(faithful)
+
+# Perform linear regression
+model <- lm(waiting ~ eruptions, data = faithful)
+
+# Print the summary of the regression model
+summary(model)
+```
+
+### How long do you expect to wait after a 4.3 minute eruption?
+
+```{r}
+wait = 33.4744+10.7296*4.3
+wait
+```

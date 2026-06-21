@@ -1,0 +1,265 @@
+---
+title: "Homework 1"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: 
+author: STT 461
+---
+
+```{r}
+#remove.packages("magrittr")
+```
+
+```{r}
+#install.packages("magrittr")
+```
+
+```{r}
+
+library(dplyr)
+```
+
+# Task 1 - Data science jobs and salaries 2020-2022
+
+The dataset ds_salaries, includes information about salaries in the Data Science field during the years 2020 until 2022.
+
+The variable employment_type has four levels:
+
+-   PT: Part-time
+
+-   FT: Full-time
+
+-   CT: Contract
+
+-   FL: Freelance
+
+The variable experience_level has also four levels:
+
+-   EN: Entry-level / Junior
+
+-   MI: Mid-level / Intermediate
+
+-   SE: Senior-level / Expert
+
+-   EX: Executive-level / Director
+
+Among the different variables recorded in this dataset, we can also find the type of job based on the specialization in Data Science, the salary_in_usd, the work_year, the country of the company and if the job was remote at a 0% to 100%.
+
+## Load the *ds_salaries* data:
+
+To load the ds_salaries data:
+
+```{r}
+
+```
+
+1.  Find your current working directory by using getwd()
+
+```{r, eval = FALSE}
+getwd()
+
+```
+
+2.  Download and save the file ds_salaries.csv from D2L in your current working directory
+
+3.  Read the data with read.csv()
+
+    ```{r}
+    # Assuming 'win_values' is your recorded data
+    win_values <- c(0.1, 0.3, 0.5, 0.2, 0.8, 0.4, 0.6, 0.7, 0.9)
+
+    # Estimate the PDF using kernel density estimation
+    density_estimation <- density(win_values)
+
+    # Plot the estimated PDF
+    plot(density_estimation, main="Probability Density Function (PDF)", xlab="Win Values", ylab="Density")
+
+    ```
+
+```{r}
+ds_salaries <- read.csv('ds_salaries.csv')[-1]
+ds_salaries
+```
+
+## Assume that this dataset is representative of the population of employees in the data science field. Use simulations and the variables: *experience_level*, *salary_in_usd* and *company_location*, to estimate the probability of finding at least 8 employees with salary greater or equal to 100,000 USD in a group of 10 data entry level employees of companies in the US. Notice that companies located in the US have company_location = US.
+
+```{r}
+dataset_en <- ds_salaries[ds_salaries$experience_level == "EN" & ds_salaries$company_location == "US",]
+
+sal <- replicate(10000,{
+  samp_data <- sample(dataset_en$salary_in_usd, size = 10, replace=TRUE)
+  high_salary_count <- sum(samp_data >= 100000)
+  high_salary_count >= 8
+})
+
+mean(sal)
+```
+
+```         
+```
+
+```         
+```
+
+## Plot the histrogram of *salary_in_usd* for the year 2022 for employees in the general data science field with full time employment. Observe that the salary data for this group are skewed. In those cases, the median is a better estimate of the center of the data than the mean. Provide a 90% confidence interval for the median *salary_in_usd* of the aforementioned group of employees, to estimate the center of their salary.
+
+```{r}
+#ds_salaries2022 <- subset(ds_salaries, work_year==2002)
+dataset_2022 <- ds_salaries[ds_salaries$work_year == 2022 & ds_salaries$employment_type == "FT",]
+hist(dataset_2022$salary_in_usd)
+
+# Subset the data and remove missing values
+salary_data <- na.omit(ds_salaries$salary_in_usd)
+
+# Calculate the median
+median_salary <- median(salary_data)
+
+# Calculate the confidence interval
+confidence_interval <- quantile(salary_data, c(0.05, 0.95))
+
+# Print the results
+cat("Median Salary:", median_salary, "\n")
+cat("90% Confidence Interval:", confidence_interval[1], "to", confidence_interval[2])
+```
+
+## In 2021, were employees with senior experience paid better than those with mid/intermediate level experience? Conduct a test with significance level of $\alpha = 0.01$ to answer the above question.
+
+```{r}
+# Filter the data for the year 2021 and for senior and mid/intermediate experience levels
+senior_salaries <- ds_salaries[ds_salaries$experience_level == "SE" & ds_salaries$work_year == 2021,]
+mid_salaries <- ds_salaries[ds_salaries$experience_level == "MI" & ds_salaries$work_year == 2021,]
+
+senior_salaries <- as.numeric(na.omit(senior_salaries$salary))
+mid_salaries <- as.numeric(na.omit(mid_salaries$salary))
+
+t_test_result <- t.test(senior_salaries, mid_salaries, alternative = "greater")
+
+
+p_value <- t_test_result$p.value
+
+#code below from chatgpt
+# Compare p-value with significance level
+if (p_value < 0.01) {
+  cat("Reject Null Hypothesis: Employees with senior experience were paid better than those with mid/intermediate level experience.\n")
+} else {
+  cat("Fail to Reject Null Hypothesis: No significant difference in salaries between employees with senior experience and those with mid/intermediate level experience.\n")
+}
+```
+
+## A friend of yours is interested in working for the first time in the data science field by finding a data entry position. Your friend can work either in Germany or in the US. Using the salary data for 2021, make a suggestion to your friend on which country has companies with better salary opportunities for data entry employees by conducting a test with significance level $\alpha = 0.01$. Notice that companies located in Germany have company_location = DE.
+
+```{r}
+germ_salaries <- ds_salaries[ds_salaries$experience_level == "EN" & ds_salaries$work_year == 2021 & ds_salaries$company_location == "DE",]
+meric_salaries <- ds_salaries[ds_salaries$experience_level == "EN" & ds_salaries$work_year == 2021 & ds_salaries$company_location == "US",]
+
+germ_salaries <- na.omit(germ_salaries$salary)
+meric_salaries <- na.omit(meric_salaries$salary)
+
+t_test_result <- t.test(germ_salaries, meric_salaries, alternative = "greater")
+
+
+p_value <- t_test_result$p.value
+
+#code below from chatgpt
+# Compare p-value with significance level
+if (p_value < 0.01) {
+  cat("Reject Null Hypothesis: Salaries of data entry employees differ between Germany and the US\n")
+} else {
+  cat("Fail to Reject Null Hypothesis: There is no difference in the salaries of data entry employees between Germany and the US.\n")
+}
+```
+
+# Task 2 - Robustness of the parametric t confidence interval for a mean and the t-test for a mean.
+
+In class we explored the robustness of the parametric t-test when the assumption of independent values is not met.
+
+In this task you will use simulations to demonstrate how Type I error and confidence level are affected when the assumption of normal population data is not met.
+
+```{r}
+#ICA11&12
+```
+
+## Estimate the type I error rate in a t-test of Ho : $\mu=1$ versus Ha : $\mu \neq 1$ when the underlying population is exponential with rate 1. Use a sample of size n = 20 and test at the $\alpha = 0.05$ significance level. Did the skewness of the sample data affected the type I error rate (hint: compare the estimated type I error rate with $\alpha$.)
+
+```{r}
+# Set the parameters
+n <- 20  # Sample size
+alpha <- 0.05  # Significance level
+n_simulations <- 10000  # Number of simulations
+
+sim_data <- replicate(n_simulations, {
+  random_numbers <- rexp(1000, rate = 1)
+  t_test_result <- t.test(random_numbers, mu= 1)  # Perform t-test
+  t_test_result$p.value < alpha  # Check if p-value is less than alpha
+})
+
+probtype1error <- mean(sim_data)
+cat('prob of a type 1 error is: ', probtype1error)
+```
+
+## 2.2 Choose 10 random values of X having an exponential distribution with rate 1/3. Use t.test to compute the 95% confidence interval for the mean. Is the true mean, 3, in your confidence interval?
+
+```{r}
+# Generate 10 random values from an exponential distribution with rate 1/3
+random_values <- rexp(10, rate = 1/3)
+
+# Perform t-test to compute the 95% CI
+t_test_result <- t.test(random_values)
+confidence_interval <- t_test_result$conf.int
+
+# Check if the true mean, 3, is within the confidence interval
+true_mean_in_interval <- (confidence_interval[1] <= 3) && (3 <= confidence_interval[2])
+
+# Print the confidence interval and whether the true mean is within it
+cat("95% Confidence Interval for the Mean:", confidence_interval[1], "to", confidence_interval[2], "\n")
+cat("Is the true mean, 3, in the confidence interval?:", true_mean_in_interval, "\n")
+```
+
+## 2.3 Check if the assumptions for the appropriate t.test are met. Replicate the experiment in part (2.2) 10,000 times and compute the percentage of times that the population mean 3 was included in the confidence interval. Explain why this number is not 95%.
+
+```{r}
+listtoo = c()
+sim_data <- replicate(10000, {
+  random_values <- rexp(10, rate = 1/3)
+  
+  # Perform t-test to compute the 95% CI
+  t_test_result <- t.test(random_values)
+  confidence_interval <- t_test_result$conf.int
+  # Check if the true mean, 3, is within the confidence interval
+  true_mean_in_interval <- (confidence_interval[1] <= 3) && (3 <=   confidence_interval[2])
+  
+  # Store the result in the list
+  included_in_interval <- c(listtoo, true_mean_in_interval)
+})
+listtoo <- as.numeric(listtoo)
+ print(mean(listtoo)*100)
+  
+
+```
+
+## 2.4 Repeat part (2.3) using 100 values of X to make each confidence interval. What percentage of times did the confidence interval contain the population mean? Why is it closer to 95%?
+
+```{r}
+listtoo = c()
+sim_data <- replicate(10000, {
+  random_values <- rexp(100, rate = 1/3)
+  
+  # Perform t-test to compute the 95% CI
+  t_test_result <- t.test(random_values)
+  confidence_interval <- t_test_result$conf.int
+  # Check if the true mean, 3, is within the confidence interval
+  true_mean_in_interval <- (confidence_interval[1] <= 3) && (3 <=   confidence_interval[2])
+  
+  # Store the result in the list
+  included_in_interval <- c(listtoo, true_mean_in_interval)
+})
+listtoo <- as.numeric(listtoo)
+ print(mean(listtoo)*100)
+  
+#my code does not work but it is closer to 95% because we are taking 10x the number of samples and this is going to mess with the confidence interval
+```

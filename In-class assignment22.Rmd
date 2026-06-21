@@ -1,0 +1,158 @@
+---
+title: "In-class Assignment 22"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-11"
+author: STT 461
+---
+
+\newpage
+
+# The coefficient of determination $R^2$ and the adjusted coefficient of determination $R^2_{adj}$
+
+We examined the existence of linear relationship between the explanatory variables $X_1,...,X_p$ and the response variable $Y$ by:
+
+-   Checking the assumptions of the linear regression (residual plots)
+-   Hypothesis testing for the coefficients $H0:\beta_i = 0$ versus $Ha:\beta_i \neq 0$
+
+In addition we can measure how much of the variability in $Y$ can be explained by the linear model with the variables $X_1,...,X_p$.
+
+Then predictions of the multiple linear regression model are
+
+$$\hat{y}_i = \hat{\beta}_0 +\hat{\beta}_1x_{i1}+\hat{\beta}_2x_{i2}+...+\hat{\beta}_px_{ip}$$ Let's introduce three important sums:
+
+-   $SSR= \sum_{i=1}^n(\hat{y}_i -\bar{y})^2$ is the "regression sum of squares" and quantifies how far the estimated sloped regression line, is from the horizontal "no relationship line," the sample mean.
+
+-   $SSE= \sum_{i=1}^n(y_i-\hat{y}_i)^2$ is the "error sum of squares" and quantifies how much the data points vary around the estimated regression line.
+
+-   $SSTO= \sum_{i=1}^n (y_i -\bar{y})^2$ is the "total sum of squares" and quantifies how much the data points vary around their mean
+
+Notice that $SSTO = SSR + SSE$
+
+*Example*
+
+```{r, message = FALSE}
+library(tidyverse)
+
+Davis <- carData::Davis
+
+Davis <- filter(Davis, weight!= 166)
+
+modDavis <- lm(weight ~ repwt, data = Davis)
+
+ggplot(Davis, aes(x = repwt, y = weight)) +
+geom_point()+
+geom_hline(yintercept = mean(Davis$weight), col = 'red')+
+geom_smooth(method = "lm", se = FALSE, col = "blue")
+
+```
+
+```{r}
+yhat <- predict(modDavis)
+ybar <- mean(Davis$weight)
+y <- Davis$weight
+
+SSR <- sum((yhat-ybar)^2)
+SSR
+
+SSE <- sum((modDavis$residuals)^2)
+SSE
+
+SSTO <- sum((y-ybar)^2)
+SSTO
+
+```
+
+Since SSE = 914.41 \< SSR = 31667.75, the variability of weight mostly due to the regression of Weight on repweight and not due to random measurement errors.
+
+The *coefficient of determination* or *R-squared value* denoted $R^2$ is the regression sum of squares divided by the total sum of squares and measures how much variability of y us due to the linear relationship with the predictors $X_1,...,X_p$.
+
+$$R^2=\frac{SSR}{SSTO} = 1-\frac{SSE}{SSTO}$$
+
+```{r}
+Rsq = 1 - SSE/SSTO
+Rsq
+
+summary(modDavis)
+summary(modDavis)$r.squared
+```
+
+We observe that 97% of the variation of weight values can be explained by the linear model of weight with the reported weight of respondents.
+
+-   Since $R^2$ is a proportion, it is always a number between 0 and 1.
+
+-   If $R^2= 1$, all of the data points fall perfectly on the regression line. The predictor x accounts for all of the variations in y!
+
+-   If $R^2 =0$, the estimated regression line is perfectly horizontal. The predictor x accounts for none of the variations in y!
+
+-   Notice that the more predictors we use $R^2$ will be larger.
+
+-   The Adjusted $R^2$ makes us pay a penalty for adding more predictors to the model.
+
+-   Therefore, according to the adjusted $R^2$ is a safer measure to use when comparing models with different number of predictors. The best regression model is the one with the largest adjusted $R^2$ value.
+
+$$R^2_{adj} = 1-\frac{n-1}{n-p-1}R^2$$ - Both $R^2, R^2_{adj}$ will increase when SSE decreases.
+
+```{r}
+n=nrow(Davis)
+p=1
+
+Rsqadj = 1 - ((n-1)/(n-p-1))*SSE/SSTO
+Rsqadj
+
+summary(modDavis)
+summary(modDavis)$adj.r.squared
+```
+
+# Task 1
+
+The data set hot_dogs is in the fosdata package. It contains information about various brands of hot dogs as listed in Consumer Reports, 1986. We are wondering if predicting sodium using calories and the squared calories is better, than the model that predicts sodium only using calories.
+
+```{r}
+hot_dogs <- fosdata::hot_dogs
+```
+
+### Load the ho_dogs data and create one more variable in the data set which will record the squared values of calories.
+
+```{r}
+hot_dogs$rsquare <- hot_dogs$calories^2
+#hot_dogs$rsquare
+#hot_dogs$calories
+```
+
+### Build a linear regression model for sodium\~calories calculate the $R^2$ and adjusted $R^2$ values without using the function summary of lm.
+
+```{r}
+newmod <- lm(sodium ~ calories, data = hot_dogs)
+
+ggplot(hot_dogs, aes(x = sodium, y = calories)) +
+geom_point()+
+geom_hline(yintercept = mean(hot_dogs$calories), col = 'red')+
+geom_smooth(method = "lm", se = FALSE, col = "blue")
+summary(newmod)$adj.r.squared
+summary(newmod)$r.squared
+```
+
+### Build a linear regression model for sodium\~calories+(calories)\^2 report the $R^2$ and adjusted $R^2$ values of summary of the model.
+
+```{r}
+newmod <- lm(sodium ~ calories + rsquare, data = hot_dogs)
+
+ggplot(hot_dogs, aes(x = sodium + rsquare, y = calories)) +
+geom_point()+
+geom_hline(yintercept = mean(hot_dogs$calories), col = 'red')+
+geom_smooth(method = "lm", se = FALSE, col = "blue")
+summary(newmod)$adj.r.squared
+summary(newmod)$r.squared
+```
+
+### Based on $R^2$ and adjusted $R^2$ which of the two models is better in predicting sodium levels and why? Which measurement is more reliable here $R^2$ or adjusted $R^2$?
+
+```{r}
+#using the adjusted R^2 gives us a more reliable measurement in redicting sodium levels that is the model with the calories squared value
+```

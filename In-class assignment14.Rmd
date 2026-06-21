@@ -1,0 +1,330 @@
+---
+title: "In-class Assignment 14"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-12"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Hypothesis testing for one proportion using the normal approxiamtion
+
+Consider the wrist data. Approximately 10.6% of the world’s population
+is left-handed. Is this sample of elderly Finns consistent with the
+proportion of left-handers in the world?
+
+In this binomial random variable, we choose left-handedness as success.
+
+Then $p$ is the true proportion of elderly Finns who are left-handed and
+$p_0=0.106$.
+
+Our hypotheses are: Ho : $p = 0.106$ vs Ha : $p \neq 0.106$
+
+*Theory*
+
+If $X$ is the number of successes on n trials, the point estimate for
+the true proportion p is given by $p =\frac{X}{n}$.
+
+Recall that:
+
+-   $E[X] =np$
+
+-   $sd(X) = \sqrt{np(1-p)}$
+
+Our goal is to use the number of successes $x$ in th sample to calculate
+confidence intervals and perform hypothesis testing with regards to p.
+
+*Assumptions* - When n is large and p isn't very close to 0 or 1 - When
+we have independent observations:
+
+$$X \sim N(np,\sqrt{np(1-p)} )$$
+
+Assume that we want to test Ho : $p = p_0$ vs Ha : $p \neq p_0$
+
+Then having collected data and calculated the observed number of
+successes $x$ we want to find the probability in repeated sampling to
+observe $x$ or something even more extreme.
+
+Under the Ho and when assumptions are met
+$$x \sim N(np_0,\sqrt{np_0(1-p_0)} )$$
+
+*The wrist example*
+
+Let X be a binomial random variable with $n = 104$ and $p = 0.106$.
+
+X is approximated by a normal variable Y with
+
+-   $\mu(Y) = np = 104*0.106 = 11.024$
+
+-   $sd(Y) = \sqrt{np_0(1-p_0)} = \sqrt{104 \cdot 0.106 \cdot 0.894}= 3.13934$
+
+In the sample there were 7 left handed people.
+
+```{r, message = FALSE}
+library(tidyverse)
+library(rlang)
+library(magrittr)
+library(dplyr)
+
+```
+
+```{r}
+wrist <- fosdata::wrist
+
+wrist <- wrist %>%
+mutate(handed_side = factor(handed_side, labels = c("right", "left")),
+fracture_side = factor(fracture_side, labels = c("right", "left")))
+
+table(wrist$handed_side)
+```
+
+```{r}
+
+n=104
+p0=0.106
+
+mu = n*p0
+s = sqrt(n*p0*(1-p0))
+
+x = 0:104
+y = dbinom(0:104, size = 104, p =0.106)
+
+plot(y, main = paste0('Binom(104,0.106)'))
+
+curve(dnorm(x,mu,s), add = TRUE, col = "red")
+
+#polygon(c(x[x<=7.5], 0, 7.5), c(norm_app[x<=7.5], 0, 0), col="grey")
+```
+
+```{r}
+plot(y, main = paste0('Binom(104,0.106)'), xlim = c(0,25))
+
+curve(dnorm(x,mu,s), add = TRUE, col = "red")
+```
+
+We can find the p-value as:
+
+-   When the number of successes in the sample $x < np_0,$
+
+pvalue = 2\*pnorm(x+0.5,np_0,$\sqrt{np_0(1-p_0)}$, lower.tail = FALSE)
+
+-   When the number of successes in the sample $x > np_0$,
+
+pvalue = 2\*pnorm(x-0.5,np_0,$\sqrt{np_0(1-p_0)}$, lower.tail = TRUE)
+
+or
+
+we can use the *prop.test()* function.
+
+*Notice* : We use x+0.5 in the calculation of the p-value as a
+continuity correction.
+
+-   Think: if we have the normal variable that approximates the number
+    of successes equal to 4.3, would 4.3 correspond to 4 or 5 number of
+    successes?
+
+For this reason,
+
+-   values from x to x+0.5 correspond to x successes
+
+-   values from x +0.5 to x+1 correspond to x+1 successes
+
+## Example
+
+We return to the *wrist* example, testing
+
+Ho : $p = 0.106$ vs Ha : $p \neq 0.106$
+
+```{r}
+x = 7
+
+n=104
+p0=0.106
+
+mu = n*p0
+s = sqrt(n*p0*(1-p0))
+
+pvalue = 2*pnorm(x+0.5, mu, s)
+pvalue
+```
+
+With the prop.test we can calculate the p-value and a 90% confidence
+interval for $p$.
+
+```{r}
+prop.test(x = 7, n = 104, p= 0.106, 
+          alternative = "two.sided", 
+          conf.level = 0.9)
+```
+
+Since we found a p-value of 0.26 we have very few evidence against the
+null. We fail to reject it. Also notice that 0.106 is included in the
+90% interval. We are inclined to believe that that the proportion of
+left people in samples of older Finns is consistent with the 0.106.
+
+# Hypothesis testing for two proportions - Independence test for 2X2 tables
+
+In the wrist data study researchers wanted to test the performance of
+two types of casts. So they created a two groups by randomly assigning
+patients with wrist fractures to receive a cast in one of two positions,
+
+-   the VFUDC position (group 1) and
+
+-   the functional position. (group 2)
+
+If the randomization of groups is successful then the assignment of cast
+position should be independent of which wrist (left or right) was
+fractured.
+
+In other words we should see the same amount of left and right hand
+fractures in both groups.
+
+Let:
+
+-   $p_1 = \frac{x1}{n1}$ be the proportion of patients in group 1 that
+    have a fracture in the right hand.
+
+-   $p_2 = \frac{x2}{n2}$ be the proportion of patients in group 1 that
+    have a fracture in the left hand.
+
+We test if the random assignment was successful by testing:
+
+Ho : $p_1 = p_2$ vs Ho : $p_1 \neq p_2$
+
+```{r}
+wrist_table <- xtabs(~ fracture_side + cast_position , data = fosdata::wrist)
+wrist_table %>% addmargins()
+```
+
+Here:
+
+```{r}
+x1 = 18
+n1 = 45
+
+# right fracture in group 1
+x1/n1
+
+x2 = 32
+n2 = 60
+
+# left fracture in group 2
+x2/n2
+
+```
+
+We can do the test with prop.test
+
+```{r}
+prop.test(c(x1,x2), c(n1,n2), alternative = 'two.sided')
+```
+
+# Tasks
+
+## Task 1
+
+The Economist/YouGov Poll leading up to the 2016 presidential election
+sampled 3669 likely voters and found that 1798 intended to vote for
+Clinton.
+
+### Assuming that this is a random sample from all likely voters, find a 99% confidence interval for $p$, the true proportion of likely voters who intended to vote for Clinton at the time of the poll.
+
+```{r}
+n = 3669
+nclin = 1798
+
+prop.test(x = nclin-.5, n = n, p= 0.49, 
+          alternative = "two.sided", 
+          conf.level = 0.99)
+```
+
+### In fact in 2016, 48.2% of voters did vote for Clinton. Does this value fall with the confidence interval you estimated? Was the poll reliable?
+
+```{r}
+#yes the value does fall within my C.I. 
+#i think that yeah the poll was reliable
+```
+
+## Task 2
+
+Suppose you are testing H0 : $p = 0.6$ versus Ha : $p \neq .6$. You
+collect 100 pieces of data and observe 66 successes.
+
+### Use the normal approximation to the binomial to find an approximate p-value associated with the hypothesis test, using the pnorm function.
+
+```{r}
+# Parameters
+x <- 66     # Number of successes
+n <- 100    # Total number of trials
+p <- 0.6    # Hypothesized probability of success under null hypothesis
+
+# Calculate mean and variance of the binomial distribution
+mean <- n * p
+variance <- n * p * (1 - p)
+
+# Calculate z-score
+z <- (x - mean) / sqrt(variance)
+
+# Calculate p-value using pnorm function
+p_value <- 2 * pnorm(-abs(z))  # Multiply by 2 for two-tailed test
+print(p_value)
+```
+
+### Use the normal approximation to the binomial to find an approximate p-value associated with the hypothesis test, using the prop.test function.
+
+## Task 3
+
+Clark and Westerberg investigated whether people can learn to toss heads
+more often than tails. The participants were told to start with a heads
+up coin, toss the coin from the same height every time, and catch it at
+the same height, while trying to get the number of revolutions to work
+out so as to obtain heads.
+
+After training, the first participant got 162 heads and 138 tails.
+
+```{r}
+h1 <- 162
+t1 <- 138
+```
+
+The second participant got 175 heads and 125 tails.
+
+```{r}
+h2 <- 175
+t2 <- 125
+```
+
+Is there sufficient evidence to conclude that the probability of getting
+heads is different for the two participants at the $\alpha = .05$ level?
+
+### Write the null and alternative hypothesis
+
+```{r}
+#nullhyp: h1/n = h2/n
+
+#althyp: h1/n =/= h2/n
+```
+
+### Conduct the test and write your conclusion
+
+```{r}
+n = 300
+n2 = 600
+
+# right fracture in group 1
+h1/n
+
+# left fracture in group 2
+h2/n
+
+prop.test(c(h1,h2), c(n,n), alternative = 'two.sided')
+```

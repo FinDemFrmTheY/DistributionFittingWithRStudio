@@ -1,0 +1,218 @@
+---
+title: "In-class Assignment 9"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-01-31"
+author: STT 461
+---
+
+\newpage
+
+# Class Examples
+
+Hypothesis testing begins with a null hypothesis (Ho) and an alternative hypothesis (Ha). Both the null and the alternative hypotheses ares tatements about a population parameter. Here we explore hypothesis testing for the population mean $\mu$.
+
+-   Typically, the *null hypothesis* is the default assumption, or the conventional wisdom about a population. Often it is exactly the thing that a researcher is trying to show is false.
+
+-   The *alternative hypothesis* states that the null hypothesis is false, sometimes in a particular way.
+
+-   The purpose of hypothesis testing is to quantify how much evidence we have that the null hypothesis can't be used as a model to describe the sample data.
+
+In 1868, Carl Wunderlich collected thousands of thermometric observations and claimed that the mean temperature of healthy adults is 98.6 degrees Fahrenheit. His values are still the temperatures most people consider to be normal, today.
+
+In terms of body temperature, we collect 130 body temperatures of healthy adults. If the mean body temperature of the sample is far enough away from 98.6 relative to the standard deviation of the sample, then that would be sufficient evidence against the null hypothesis. Of course, we still need to quantify far enough away in the previous sentence, and it will also depend on the sample size.
+
+We do that using the t test statistic:
+
+$$T = \frac{\bar{X} - \mu_0}{S/\sqrt{n}}$$ *Steps of hypothesis testing:*
+
+1.  State the Ho and Ha Ho : $\mu = \mu_0$ vs Ha: $\mu \neq \mu_0$
+2.  Decide a significance level that determines when sample data observations suggest evidence against the Ho.
+3.  Conduct the test.
+4.  Make a conclusion.
+
+## Two-sided hypothesis testing for a mean
+
+1.  Ho : $\mu = 98.6$ vs Ha: $\mu \neq 98.6$
+
+2.  There is $\alpha$ such that $P(T> t_{\alpha/2}) = \alpha/2$ )
+
+```{r}
+x <- seq(-5,5,0.1)
+y <- dt(x, 9)
+plot(x, y, type="l")
+# ta such that P(T>ta) = 0.1
+t1 <- qt(0.05,df = 9)
+t2 <- qt(0.95,df = 9)
+# shade P(T>ta) = 0.1
+polygon(c(x[x>=t2 ], max(x), t2), c(y[x>=t2 ], 0, 0), col="red")
+polygon(c(x[x<=t1],t1,min(x) ), c(y[x<=t1], 0, 0), col="red")
+
+#find p value both these lines will return the same thing
+#p_val = pt(abs(T_stat), df = 129, lower.tail=false) + pt(-abs(T_stat), df=129))
+#p_val = 2*pt(abs(T_stat), df = 129, lower.tail=false)
+```
+
+## One sided hypothesis testing
+
+# Tasks
+
+## Task 1
+
+The data fosdata::weight_estimate gives children’s estimates of weights lifted by actors. State and carry out a hypothesis test that the mean of the children’s estimates of the 100 g object differ from the actual weight,100g. Repeat this test for the 200, 300, and 400 g objects. Which of the estimates were significantly different from the correct weights?
+
+### 1(a) State the null and alternative hypotheses that we will use to test if the mean of the children’s estimates of the 100 g object differ from the actual weight,100g.
+
+```{r}
+weight <- fosdata::weight_estimate
+weight_children <- weight[weight$age != 'adult',]
+weight_100 <- weight_children$mean100
+weight_200 <- weight_children$mean200
+weight_300 <- weight_children$mean300
+weight_400 <- weight_children$mean400
+
+#NullHyp: mu == 100
+#AltHyp: mu =/= 100
+```
+
+### 1(b) Test the null and alternative hypotheses of 1(a) using a significance level $\alpha = 0.01$ without the t.test function.
+
+```{r}
+xbar = mean(weight$mean100)
+
+mu = mean(weight_100)
+sd = sd(weight_100)
+
+stanerr = sd/(length(weight_100))
+
+df = length(weight_100) + length(weight$mean100) - 2
+  
+t = (xbar - mu)/stanerr
+
+a <- 0.01
+critical_t_value <- qt(1 - a/2, df)
+
+if (abs(t) > critical_t_value) {
+  cat("Reject the null hypothesis")
+} else {
+  cat("Fail to reject the null hypothesis")
+}
+```
+
+### 1(c) Repeat this test for the 200, 300, and 400 g objects, using a significance level $\alpha = 0.01$, but now with the t.test function.
+
+```{r}
+xbar = mean(weight$mean200)
+
+mu = mean(weight_200)
+sd = sd(weight_200)
+
+stanerr = sd/(length(weight_200))
+
+df = length(weight_200) + length(weight$mean200) - 2
+  
+t = (xbar - mu)/stanerr
+
+a <- 0.01
+critical_t_value <- qt(1 - a/2, df)
+
+if (abs(t) > critical_t_value) {
+  cat("Reject the null hypothesis")
+} else {
+  cat("Fail to reject the null hypothesis")
+}
+```
+
+```{r}
+xbar = mean(weight$mean300)
+
+mu = mean(weight_300)
+sd = sd(weight_300)
+
+stanerr = sd/(length(weight_300))
+
+df = length(weight_300) + length(weight$mean300) - 2
+  
+t = (xbar - mu)/stanerr
+
+a <- 0.01
+critical_t_value <- qt(1 - a/2, df)
+
+if (abs(t) > critical_t_value) {
+  cat("Reject the null hypothesis")
+} else {
+  cat("Fail to reject the null hypothesis")
+}
+```
+
+```{r}
+xbar = mean(weight$mean400)
+
+mu = mean(weight_400)
+sd = sd(weight_400)
+
+stanerr = sd/(length(weight_400))
+
+df = length(weight_400) + length(weight$mean400) - 2
+  
+t = (xbar - mu)/stanerr
+
+a <- 0.01
+critical_t_value <- qt(1 - a/2, df)
+
+if (abs(t) > critical_t_value) {
+  cat("Reject the null hypothesis")
+} else {
+  cat("Fail to reject the null hypothesis")
+}
+```
+
+### 1(d) Which of the estimates were significantly different from the correct weights?
+
+300 and 400 were since those values i had to reject my hull hyp.
+
+## Task 2
+
+Consider the bp.obese data set from the ISwR package. It contains data from a random sample of American adults in a small California town. Consider only the blood pressure data for this task. Normal diastolic blood pressure is 120. Is there evidence to suggest that the mean blood pressure of the population differs from120 ?
+
+### 2(a) In your R console window install the package ISwR using install.packages('ISwR')
+
+Notice that if you install this package within your Rmarkdown script you will get an error while knitting. Installing packages using your console avoids this porblem.
+
+### 2(b) Load and save the variable *bp* as diastolic_bp.
+
+```{r}
+blood_pressure <- ISwR::bp.obese
+colnames(blood_pressure)
+
+diastolic_bp = blood_pressure$bp
+```
+
+### 2(c) Normal diastolic blood pressure is 120. Based on the above data, is there evidence to suggest that the mean blood pressure of the population is larger from 120 ? State the null and alternative hypotheses to test the above claim and conduct the test. What are your conclusions?
+
+```{r}
+xb = 120
+
+mu = mean(diastolic_bp)
+sd = sd(diastolic_bp)
+
+stanerr = sd/(length(diastolic_bp))
+
+df = length(diastolic_bp) - 1
+  
+t = (xbar - mu)/stanerr
+
+a <- 0.01
+critical_t_value <- qt(.99, df)
+
+if (abs(t) < critical_t_value) {
+  cat("Reject the null hypothesis")
+} else {
+  cat("Fail to reject the null hypothesis")
+}
+```

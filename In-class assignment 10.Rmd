@@ -1,0 +1,262 @@
+---
+title: "In-class Assignment 10"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-01-31"
+author: STT 461
+---
+\newpage
+
+
+
+# Hypothesis Testing Theory
+
+Last time we explored hypothesis test for the mean $\mu$ of one population.
+
+We saw that the steps of hypothesis testing are :
+
+1. State the Ho and Ha. Ho: $\mu = \mu_0$ vs Ha: $\mu \neq \mu_0$ (or Ha: $\mu < \mu_0$ or Ha: $\mu > \mu_0$)
+2. Decide a significance level that determines when sample data observations suggest evidence against the Ho.
+3. Conduct the test. Calculating the test statistic and p-value.
+4. Make a conclusion including the p-value and the significance level.
+
+The following test statistic measures the standardized distance of the observed sample mean $\bar{X}$ from the hypothesized mean $\mu_0$. 
+
+$$T = \frac{\bar{X} - \mu_0}{S/\sqrt{n}}$$
+Assuming that:
+
+1. the null is true, 
+2. We have large sample size or measurements drawn from a normal population
+3. and independent sample values,
+
+the T-test statistic follows a t distribution with n-1 degrees of freedom, n is the number of observations we have in our sample.
+
+Calculating the T test statistic for the observed sample mean, we can find the probability of observing $\bar{X}$ values as or even more extreme than in our sample, given that the Ho is true.
+
+This probability is called the p-value and it measures the evidence we have against the Ho.
+
+- For Ha: $\mu \neq \mu_0$, p-value = 2*pt(abs(T_stat), df = n-1,lower.tail = FALSE)
+
+- For Ha: $\mu < \mu_0$  p-value = pt(abs(T_stat), df = n-1,lower.tail = FALSE)
+
+- For Ha: $\mu > \mu_0$ p-value = pt(-abs(T_stat), df = n-1,lower.tail = TRUE)= pt(abs(T_stat), df = n-1,lower.tail = FALSE)
+  
+
+To make a conclusion we report the p-value and we compare it to the predetermined significance level $\alpha$.
+
+If p-value < $\alpha$ we have significant evidence against the Ho and we are inclined to believe that Ho is not true.
+
+## Hypothesis testing for the means of two independent populations
+
+Today we will explore hypothesis testing for the comparison of the means $\mu_1, \mu_2$ of two independent populations.
+
+*Step 1. State the hypotheses*
+
+Ho : $\mu_1 = \mu_2$ vs Ha: $\mu_1 \neq \mu_2$ (or Ha: $\mu_1 > \mu_2$ or Ha: $\mu_1 < \mu_2$)
+
+*Step 2. Fix a significance level $\alpha$*
+
+*Step 3. Calculate the sample means of the two independent samples and the test statistic.*
+
+Let $\bar{X}_1, \bar{X}_2$ be the sample means of the first and the second sample.
+
+Let $n_1, n_2$ be the number of observations in the first and the second sample.
+
+Let $S^2_1, S^2_2$ be the variance of the first and the second sample.
+
+The the test statistic that measures the difference of the sample means is:
+
+
+$$T = \frac{\bar{X}_1 -\bar{X}_2}{\sqrt{S^2_1/n_1 + S^2_2/n_2}}$$
+
+Assuming that:
+
+- the null is true
+- We have large sample sizes or measurements drawn from a normal populations
+- and values within and between samples are independent then,
+
+The T test statistic follows a the T distribution with 
+$$df = \frac{({S^2_1/n_1 + S^2_2/n_2})^2}{\frac{S^2_1/n_1}{n_1 -1} + \frac{S^2_2/n_2}{n_2-1} }$$
+*Step 4 calculate the p-value as before*
+
+Using the df formula above:
+
+- For Ha: $\mu_1 \neq \mu_2$, p-value = 2*pt(abs(T_stat), df = df,lower.tail = FALSE)
+
+- For Ha: $\mu_1 < \mu_2$  p-value = pt(abs(T_stat), df = df,lower.tail = FALSE)
+
+- For Ha: $\mu_1 > \mu_2$ p-value = pt(-abs(T_stat), df = df,lower.tail = TRUE)= pt(abs(T_stat), df = n-1,lower.tail = FALSE)
+
+*Step 5 Evaluation and conclusion*
+
+To make a conclusion we report the p-value and we compare it to the predetermined significance level $\alpha$.
+
+If p-value < $\alpha$ we have significant evidence against the Ho and we are inclined to believe that what the Ha is probably true.
+
+## Example using t.test function
+
+The computation of the degrees of freedom for the two means test is a bit complicated, but the t.test function we calculate them for us.
+
+**Example**
+For the ISwR::bp.obese data set,is there evidence to suggest
+that the mean blood pressure of males is different from that of females in a small California town? Use significance level of 0.01
+
+First we state the Ho and the Ha. Let $\mu_1$ be the true mean blood pressure of males living this small town and $\mu_2$ be the true mean blood pressure of feamles of the same town.
+
+Ho : $\mu_1 = \mu_2$
+Ha: $\mu_1 \neq \mu_2$
+
+
+We set the significance level and explore the data. Notice that the variable sex is coded as 0: male, 1: female. We will need to change the type of the variable sex from integer to factor
+
+```{r}
+#significance level 
+
+a = 0.01
+
+bp_data <- ISwR::bp.obese
+bp_data$sex <- as.factor(bp_data$sex)
+
+table(bp_data$sex)
+```
+
+Are the data symmetric
+
+```{r}
+library(ggplot2)
+box <- ggplot(bp_data, aes(x = sex, y = bp)) + geom_boxplot()
+box
+```
+
+The data are relatively symmetric with a few large values.
+
+
+```{r}
+# Observed difference
+x1 <- mean(bp_data$bp[bp_data$sex == '0'])
+x2 <- mean(bp_data$bp[bp_data$sex == '1'])
+
+x1-x2
+# conduct the test
+
+test_res <- t.test(bp~sex, data = bp_data, alternative = "two.sided" )
+
+# T-test statistic
+
+test_res$statistic
+
+# p-value
+
+test_res$p.value
+
+# Significant evidence?
+
+test_res$p.value < a
+
+```
+
+The pvalue is 0.6462903, larger than $\alpha$, we have little evidence against the Ho, so we are inclined to believe that males and females in this California town have the same mean blood pressure.
+
+## Hypothesis testing for two means using permutation
+
+When we are testing the difference of two means based on a grouping variable we are basically testing if the numerical characteristic we are measuring is independent of the group assignment.
+
+Based on the previous example we test if blood pressure values are independent of sex.
+
+If we are worried about meeting the assumptions of the t.test due to skweness of the data we can use randomization based hypothesis testing instead.
+
+This will be called permutation test. 
+
+**Idea**: If blood pressure vales are independent of sex then if we randomly reassign the sex group labels and calculate the sample means in the permuted groups we will typically observe 0 difference.
+
+```{r}
+# One permutation
+
+sex_permuted <- sample(bp_data$sex, replace = FALSE)
+bp_permuted <- bp_data
+bp_permuted$sex <- sex_permuted
+
+x1_perm <- mean(bp_permuted$bp[bp_permuted$sex == '0'])
+x2_perm <- mean(bp_permuted$bp[bp_permuted$sex == '1'])
+
+# One simulated difference assuming Ho is true
+
+x1_perm - x2_perm
+
+```
+
+Replicate many times
+
+```{r}
+# One permutation
+diff <- replicate(10000, {
+  sex_permuted <- sample(bp_data$sex, replace = FALSE)
+  bp_permuted <- bp_data
+  bp_permuted$sex <- sex_permuted
+  
+  x1_perm <- mean(bp_permuted$bp[bp_permuted$sex == '0'])
+  x2_perm <- mean(bp_permuted$bp[bp_permuted$sex == '1'])
+  
+  # One simulated difference assuming Ho is true
+  x1_perm - x2_perm
+})
+```
+
+
+
+```{r}
+
+x1 <- mean(bp_data$bp[bp_data$sex == '0'])
+x2 <- mean(bp_data$bp[bp_data$sex == '1'])
+obs_diff <- x1-x2
+
+h1 <- ggplot( data.frame(diff), aes(x = diff)) + geom_histogram()
+h1 <- h1 + geom_vline(xintercept = obs_diff, col = 'red')
+h1 <- h1 + geom_vline(xintercept = -obs_diff, col = 'blue')
+h1
+
+pval <- 2*mean( diff > obs_diff )
+pval
+pval < a
+```
+
+
+
+# Tasks
+
+## Task 1
+In the dataset fosdata::chimps the variable grey_score_avg is a measurement of the grey hair in chimpanzees in the study.Two subspecies of chimps are in this study: verus and schweinfurthii. Is there evidence at $\alpha =0.05$ level to suggest that the mean grey score differs between the two subspecies?
+
+### 1(a) State the null and alternative hypotheses.
+```{r}
+chimp_data <- fosdata::chimps
+colnames(chimp_data)[c(1:6,159)]
+# the two species
+unique(chimp_data$subspecies)
+```
+
+### 1(b) What is the sample size for each of the species? Use boxplots and qq plots to check if the assumptions for the t.test are met.
+
+### 1(c) Conduct the test using the t.test function. What is your conclusion?
+
+### 1(d) Conduct the permutation test. What is your conclusion?
+
+### 1(e) Do your conclusions from the t.test and the permutation test match?
+
+## Task 2 
+
+## 2(a)
+Install the package Sleuth3 by running in your R console :
+install.packages('Sleuth3')
+
+## 2(b)
+Consider the ex0112 data in the Sleuth3 package.The researchers randomly assigned 7 people to receive fish oil and 7 people to receive regular oil,and measured the decrease in their diastolic blood pressure. Is there sufficient evidence to conclude that the mean decrease in blood pressure of  patients taking fish oil is different from the mean decrease in blood pressure of those taking regular oil?
+
+```{r}
+oil <- Sleuth3:: ex0112
+```

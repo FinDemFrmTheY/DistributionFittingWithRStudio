@@ -1,0 +1,169 @@
+---
+title: "In-class assignment 5"
+author: "STT 461"
+date: "2024-01-22"
+output: pdf_document
+---
+
+## Expected value and variance of continuous rv.
+
+Let X be the uniform random variable on [0, 1], and let Y = 1/X. What is P (Y\<3)? The event Y \< 3 is the same as 1/X \< 3 or X \> 1/3, so P(Y\<3) = P(X\>1/3)=2/3. We can check with simulation:
+
+## Estimating and plotting pmfs of discrete rv.
+
+Our strategy for estimating probabilities of events involving random variables is as follows:
+
+1.  Sample the random variable using the appropriate random generation function.
+2.  Evaluate the event to get a vector of true/false values.
+3.  Use the mean function to compute the proportion of times that the event occurs.
+
+Suppose that two dice are rolled, and their sum is denoted as X. Estimate the pmf of X via simulation.
+
+```{r}
+X <- replicate(10000, {
+  dieRoll <- sample(1:6, 2, TRUE) 
+  sum(dieRoll)
+  })
+table(X)
+```
+
+Estimated pmf
+
+```{r}
+table(X)/10000
+
+proportions(table(X))
+```
+
+```{r}
+plot(proportions(table(X)),
+main = "Rolling two dice", ylab = "Probability")
+```
+
+## Estimating and plotting pdfs of continuous rv.
+
+We divide the range of X into segments and count the number of values in each segment that appear in the simulation. These counts can be visualized by drawing a vertical bar over each segment of the range, with height corresponding to the count or proportion of values that appeared in that segment. The resulting graph is called a histogram and is easily produced with the R command hist.
+
+Estimate the pdf of 2Z when Z is a standard normal random variable. We simulate 10,000 values of a standard normal rv Z and then multiply by 2 to get 10,000 values sampled from 2Z.
+
+```{r}
+Z <- rnorm(10000) 
+twoZ <- 2 * Z
+```
+
+```{r}
+plot(density(twoZ),
+main = "Density of 2Z", xlab = "2Z"
+) #density gives us the hieght of the bars. i.e. the prob of an event
+```
+
+```{r}
+
+plot(density(twoZ),
+main = "Density of 2Z", xlab = "2Z")
+
+#overlay the true density
+curve(dnorm(x, 0, 2), add = TRUE, col = "red")
+
+```
+
+## In-class practice
+
+### Task 1
+
+According to the empirical rule, for any normal random variable approximately,
+
+-   68% of the normal distribution lies within one standard deviation of the mean.
+
+-   95% lies within two standard deviations of the mean.
+
+-   99.7% lies within three standard deviations of the mean.
+
+Validate the empirical rule by follwoing the steps below.
+
+1.  Let X as a normal random variable of any mean and any standard deviation you prefer. (Let's avoid setting mean to zero and standard deviation to 1.) Define the variables *m* and *sd* to be the mean and the standard deviation of X.
+
+    ```{r}
+    m = 30
+    s = 5
+    X <- rnorm(10000, mean = m, sd=s) 
+    ```
+
+2.  Use qnorm to find the upper and lower bound of the middle 68% of the pdf of X. Is upper-mean& lower-mean approximately equal to one sd?
+
+    ```{r}
+    lowX <-qnorm(.16, mean=m, sd=s)
+    highX <-qnorm(.84, mean=m, sd=s)
+    lowX
+    highX
+
+    ```
+
+3.  
+
+    ```{m <- 30}
+    s <- 5
+
+    lowX <- qnorm(0.16, mean = m, sd = s)
+    highX <- qnorm(0.84, mean = m, sd = s)
+
+    range_1sd <- highX - lowX
+    cat("Range for 1 standard deviation:", range_1sd, "\n")
+    ```
+
+4.  se qnorm to find the upper and lower bound of the middle 95% of the pdf of X. Is upper -lower approximately equal to two sd?
+
+    ```{r}
+    lowX <-qnorm(.025, mean=m, sd=s)
+    highX <-qnorm(.975, mean=m, sd=s)
+    lowX
+    highX
+    oneSD = highX-lowX
+    oneSD
+    ```
+
+5.  Use qnorm to find the upper and lower bound of the middle 99.7% of the pdf of X. Is upper -lower approximately equal to three sd?
+
+    ```{r}
+    lowX <-qnorm(.0015, mean=m, sd=s)
+    highX <-qnorm(.9985, mean=m, sd=s)
+    lowX
+    highX
+    oneSD = highX-lowX
+    oneSD
+    ```
+
+### Task 2
+
+Estimate the pdf of X when X is uniform on the interval [-1,1]. Plot the estimated pdf and overlay the true pdf.
+
+```{r}
+newX = scale(X, center= TRUE, scale=20 )
+plot(density(newX),main = "Density of X", xlab = "X") #density gives us the hieght of the bars. i.e. the prob of an event
+hist(newX, breaks = 30, main = "Histogram of newX", xlab = "Values")
+```
+
+### Task 3
+
+Estimate the pdf of $Z_1+Z_2$ where $Z_1$ and $Z_2$ are independent standard normal random variables.Plot the estimated pdf and overlay the true pdf.
+
+```{r}
+Zone <- rnorm(10)
+Ztwo <- rnorm(10)
+Zthree = Zone+Ztwo
+plot(density(Zthree),main = "Density of Zthree", xlab = "Zthree") #density gives us the hieght of the bars. i.e. the prob of an event
+```
+
+### Task 4
+
+Let $Z$ be a standard normal rv. Find the pdf of $Z^2$ and compare it to the pdf of a x-squared rv with one df on the same plot.
+
+```{r}
+Z4 = rnorm(20)
+Z5 = Z4**2
+plot(density(Z5),
+main = "Density of Z^2", xlab = "2Z")
+
+#overlay the true density
+curve(dnorm(x, 0, 2), add = TRUE, col = "red")
+```

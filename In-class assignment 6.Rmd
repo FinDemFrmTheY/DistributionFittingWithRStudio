@@ -1,0 +1,193 @@
+---
+title: "In-class assignment 6"
+author: "STT 461"
+date: "2024-01-24"
+output: pdf_document
+---
+
+## Central Limit theorem practice.
+
+The Poisson random variable is discrete, and can be used to model the number of events that happen in a fixed time period.
+
+The random variable X is said to be a Poisson random variable with rate $\lambda$ if the pmf of $X$ is given by:
+
+$p(x)=e^{-\lambda}\frac{\lambda^x}{x!}$
+
+The mean of a Poiss($\lambda$) is $\lambda$ and its standards deviation is $\sqrt{\lambda}$.
+
+Let $X_1,...,X_30$ be independent Poisson random variables with rate 2. From our knowledge of the Poisson distribution,each $X_i$ has mean $\mu =2$ and standard deviation $\sigma = \sqrt{2}$. Assuming n=30 is a large enough sample size,the Central Limit Theorem says that:
+
+$Z =\frac{\bar{X}-\mu}{\sqrt{2}/\sqrt{30}}$
+
+```{r}
+Xbar <- mean(rpois(30, 2))
+(Xbar - 2) / (sqrt(2) / sqrt(30))
+```
+
+Now we replicate and plot:
+
+```{r}
+Z <- replicate(10000, {
+Xbar <- mean(rpois(30, 2))
+(Xbar - 2) / (sqrt(2) / sqrt(30))
+})
+```
+
+We plot the estimated pdf of Z and the pdf of Norm(0,1)
+
+```{r}
+plot(density(Z),
+main = "Standardized sumof 30 Poisson rvs", xlab = "Z"
+)
+curve(dnorm(x), add = TRUE, col = "red")
+```
+
+## The sampling standards deviation distribution.
+
+Let $X_1,...X_4$ be 4 iid Norm(5,9). Then $\frac{n-1}{\sigma^2}S^2$ follows a $\chi^2$ distribution with n-1 degrees of freedom.
+
+```{r}
+
+S2 <- replicate(10000, {
+  (3 / 81 )*sd(rnorm(4, 5, 9))^2})
+
+hist(S2,
+probability = TRUE,main = "Sample variance- compared to chi^2",
+xlab = expression(S^2),
+ylim = c(0, .25)
+)
+
+curve(dchisq(x, df = 3), add = TRUE, col = "red")
+```
+
+## In-class practice
+
+### Task 1
+
+Let $X_1,...,X_n$ be independent exponential random variables with rate 1/3. From our knowledge of the exponential distribution,each $X_i$ has mean $\mu =3$ and standard deviation $\sigma = 3$. The Central Limit Theorem says that
+
+$Z = \frac{\bar{X}-3}{3/ \sqrt{n}}$ is approximately normal with mean 0 and standard deviation 1 when n is large.
+
+1.  Using a random sample of an exponential distribution with $\lambda = 3$, plot the pdf of the exponential distribution with $\lambda = 3$. Is the pdf skewed ?
+
+    ```{r}
+    X <- rexp(100, rate=1/3)
+    Rsamp <- rexp(100, rate=3)
+
+    hist(Rsamp, breaks=10)
+    #yes the PDF is right skewed
+    ```
+
+2.  Using the function replicate create 10000 values of the rv $Z$ for n= 20, plot the estimated pdf of Z and overlay the pdf curve of a Normal distribution with mean 0 and standard deviation 1.
+
+    ```{r}
+    #set parameters
+    n <- 20
+    n2 <- 30
+    n3 <- 50
+
+    #replicate 10,000 vlaues for RV z
+    Z <- replicate(10000, {
+    Xbar <- mean(rexp(n, 3))
+    (Xbar - 3) / (3 / sqrt(n))
+    })
+
+    #plot Z
+    plot(density(Z), main = "RV Z",
+    xlab = expression(S^2)
+    )
+
+    #plot a normal curve
+    curve(dnorm(x), add = TRUE, col = "red")
+    ```
+
+3.  Using the function replicate create 10000 values of the rv $Z$ but now for n= 30, plot the estimated pdf of Z and overlay the pdf curve of a Normal distribution with mean 0 and standard deviation 1.
+
+    ```{r}
+    Z3 <- replicate(10000, mean(rexp(30, 3)))
+
+    hist(Z3,
+    probability = TRUE,main = "RV Z",
+    xlab = expression(S^2)
+    )
+
+    curve(dnorm(x), add = TRUE, col = "red")
+    ```
+
+4.  Using the function replicate create 10000 values of the rv $Z$ but now for n= 50, plot the estimated pdf of Z and overlay the pdf curve of a Normal distribution with mean 0 and standard deviation 1.
+
+    ```{r}
+    Z5 <- replicate(10000, {
+    Xbar <- mean(rexp(50, 3))
+    })
+
+    hist(Z5, probability = TRUE,main = "RV Z",xlab = expression(S^2))
+
+    curve(dnorm(x), add = TRUE, col = "red")
+    ```
+
+5.  What value of n was the best in order to achieve good approximation of Norm(0,1) by the rv Z?
+
+    ```{r}
+    #The best N was 50 
+    ```
+
+### Task 2
+
+The sum of a $\chi^2$ rv with $n_1$ degrees of freedom and a $\chi^2$ rv with $n_2$ degrees is a $\chi^2$ rv with $n_1+n_2$ degrees.
+
+Check that the above holds by
+
+1.  Estimating the pdf of $X_1 + X_2$ where $X_1$ follows a $\chi^2$ rv with 2 degrees of freedom and $X_2$ follows a $\chi^2$ rv with 3 degrees of freedom.
+
+    ```{r}
+    n1=2
+    n2=3
+
+    X1 <- rchisq(1000, n1)
+    X2 <- rchisq(1000, n2)
+    X3 <- X1+X2 #because X3 is addition of X1 and X2 it will have degrees of freedom equal to X1df+X2df = 5
+
+    ```
+
+2.  Plot the estimated plot and overlay the pdf curve of a $\chi^2$ rv with $5$ degrees of freedom.
+
+    ```{r}
+    n3=5
+    Xtest <- rchisq(100, 5)
+
+    hist(X3,
+    probability = TRUE,main = "RV Z",
+    xlab = expression(S^2)
+    )
+
+    curve(dchisq(x, 5), add = TRUE, col = "red")
+    ```
+
+### Task 3
+
+Estimate the pdf of $Z = \frac{\bar{X}-\mu}{S/ \sqrt{n}}$ in the case that $X_1,...,X_6$ are iid normal with mean 3 and standard deviation 4,and compare it to the pdf of the appropriate t random variable.
+
+```{r}
+# Set parameters
+n <- 6  # Sample size
+mu <- 3  # Mean of X
+sigma <- 4  # Standard deviation of X
+
+# Generate 10,000 values of Z
+Z <- replicate(10000, {
+  X <- rnorm(n, mean = mu, sd = sigma)
+  Z_value <- (mean(X) - mu) / (sd(X) / sqrt(n))
+  Z_value
+})
+
+# Plot the estimated PDF of Z
+hist(Z, probability = TRUE, main = "PDF of Z", xlab = "Z")
+
+# Overlay the PDF curve of a t-distributed random variable with appropriate degrees of freedom
+curve(dt(x, df = n - 1), add = TRUE, col = "red")
+
+# Add legend
+legend("topright", legend = c("Estimated PDF of Z", "PDF of t-distribution"), col = c("black", "red"), lty = 1)
+
+```

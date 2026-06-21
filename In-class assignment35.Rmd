@@ -1,0 +1,147 @@
+---
+title: "In-class Assignment 35"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-04-12"
+author: STT 461
+---
+
+\newpage
+
+# Density-based clustering (DBSCAN)
+
+## The idea of density-based clustering
+
+Density-based clustering or DBSCAN is one of the most intuitive forms of clustering.
+
+It is very easy to find naturally occurring clusters and outliers in data with this type of clustering.
+
+Also, it doesn't require you to define a number of clusters. For example, consider the following figure:
+
+![](dbscan1.png){width="50%"}
+
+There are four natural clusters in this dataset and a few outliers. So, DBSCAN will segregate the clusters and outliers, as depicted in the following figure, without you having to tell it how many clusters to identify in the dataset:
+
+![](dbscan2.png){width="50%"}
+
+**DBSCAN can find regions of high density separated by regions of low density in a scatter plot**
+
+## Steps of Density-Based Clustering (DBSCAN)
+
+As mentioned before, DBSCAN doesn't require you to choose a number of clusters, but you have to choose the other two parameters to perform DBSCAN.
+
+-   The first parameter is commonly denoted by $\mathbf{\epsilon}$ (epsilon), which denotes the maximum distance between two points in the same cluster.
+
+-   Another parameter is the minimum number of points in a cluster, which is usually denoted by *minPts*.
+
+Now we'll look at the DBSCAN clustering algorithm step by step:
+
+1.  Select any point, R, in the dataset.
+
+2.  Find all the points within distance $\epsilon$ from point R.
+
+3.  If the total number of points within distance epsilon from point R is greater than minPts, then this set is a cluster and R is the core point.
+
+4.  If the total number of points within distance epsilon from point R is less than minPts, all the points within distance epsilon will be classified as noise.
+
+5.  Repeat the above steps for every unvisited point in the data set and find out all core, and outlier points.
+
+Let us assume that minPts = 4 and $\epsilon =x$.
+
+The left most figure illustrate a case were R1 isn't a core point and the right figure the case were R1 is a core point there are 4 points within x distance of R1.
+
+![R1 isn't a core point](dbscan3.png){width="50%"} ![R1 is a core point](dbscan4.png){width="50%"}
+
+## DBSCAN in R
+
+We can implement DBSCAN in R by using the dbscan package. You will need to install the package by running install.packages("dbscan") and then load the library.
+
+```{r}
+library(dbscan)
+```
+
+Let's use the mutlishapes data set to compare dbscan and kmeans clustering.
+
+```{r}
+library(factoextra)
+
+data(multishapes)
+
+ms <- multishapes
+
+ms$shape <- as.factor(ms$shape)
+
+ggplot(ms,aes(x=x, y=y, color=shape))+geom_point()
+```
+
+We are going to create a new data set that will only include points of shapes 1, 2 and 5 and we are going to apply dbscan and kmeans.
+
+```{r, message=FALSE}
+library(tidyverse)
+ms_rings <- ms%>%filter(shape%in% c("1","2","5"))
+ggplot(ms_rings,aes(x=x, y=y, color=shape))+geom_point()
+```
+
+```{r}
+
+dbscan_res <- dbscan(ms_rings[,1:2], eps=0.15)
+str(dbscan_res)
+
+ms_rings$dbscan_clusters <- as.factor(dbscan_res$cluster)
+
+ggplot(ms_rings,aes(x=x, y=y, color=dbscan_clusters))+geom_point()
+```
+
+What about k-means?
+
+```{r}
+km_res <- kmeans(ms_rings[,1:2], 3)
+
+ms_rings$km_clusters <- as.factor(km_res$cluster)
+
+ggplot(ms_rings,aes(x=x, y=y, color=km_clusters))+geom_point()
+```
+
+Kmeans will fail to preserve the shape of the data.
+
+# Task 1
+
+## Use the ms data set with all shapes and apply dbscan clustering using the x,y variables of the dataset and eps =0.15. Add a column in the ms data frame to save the predicted dbscan clusters.
+
+```{r}
+dbscan_res <- dbscan(ms[,1:2], eps=0.15)
+str(dbscan_res)
+ms$clusters <- as.factor(dbscan_res$cluster)
+```
+
+## Create the scatterplot of the x and y variable of the ms data, colored by the predicted dbscan clusters. How many clusters were predicted? Were outliers found?
+
+```{r}
+ggplot(ms,aes(x=x, y=y, color=ms$clusters))+geom_point()
+```
+
+## Use the ms data set with all shapes and apply kmeans clustering for k=6 using the x,y variables of the dataset. Add a column in the ms data frame to save the predicted kmeans clusters.
+
+```{r}
+km_res <- kmeans(ms[,1:2], 6)
+
+ms$predclusters <- km_res$cluster
+
+```
+
+## Create the scatterplot of the x and y variable of the ms data, colored by the predicted kmeans clusters. How many clusters were predicted? Were outliers clustered separately or in a separate cluster?
+
+```{r}
+ggplot(ms,aes(x=x, y=y, color=ms$predclusters))+geom_point()
+```
+
+## Which shapes were preserved using kmeans and which for dbscan?
+
+```{r}
+
+```

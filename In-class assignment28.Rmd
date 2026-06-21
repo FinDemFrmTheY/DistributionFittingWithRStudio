@@ -1,0 +1,428 @@
+---
+title: "In-class Assignment 28"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Dimension reduction and principal component analysis.
+
+## The idea of dimension reduction
+
+The dimensions of a dataset are nothing more than the collection of
+distinct numbers that are required to describe observations in it. For
+example, consider the position of Pac-Man in the game named after him.
+Pac-Man is a game that was popular in the 20th century in America. It is
+an extremely simple game: Pac-Man is a little circular creature on a
+screen who likes to eat little dots and fruits. He lives in a maze that
+he has to navigate with only two sets of directions to move in: up/down
+and left/right. There are some monsters who try to chase Pac-Man and
+kill him.
+
+![Pac-man game](pacman.png){width="70%"}
+
+As you can see, Pac-Man's position can be fully described by two
+numbers:
+
+-   how far he is from the left side of the screen and
+
+-   how far he is from the top of the screen.
+
+If we know those two numeric measurements, then there is only one unique
+place on the screen where he could be.
+
+It is not only location data or geometric data that can be described as
+two-dimensional. Any dataset that contains two different measurements
+can be described as two-dimensional. For example, if we measured
+individuals' heights and weights, we could create a two-dimensional
+dataset that consisted of their height and weight measurements.
+
+There is no limit to the number of dimensions that can be contained in a
+dataset. Dimension reduction is the process of finding a
+lower-dimensional dataset that approximates a higher-dimensional
+dataset. Consider an example related to Pac-Man.
+
+Imagine that we have a three-dimensional dataset that describes
+Pac-Man's location. Suppose that the dimensions of this dataset are:
+
+(1) how far Pac-Man is from the left side of the screen,
+
+(2) how far Pac-Man is from the top of the screen, and
+
+(3) how far Pac-Man is from the blue monster that is chasing him.
+
+This is a three-dimensional dataset; however, we can have complete
+knowledge of Pac-Man's location with only the information contained in
+the first two dimensions.
+
+The simplest way we could perform effective dimension reduction here
+would be to discard the third dimension, since it would not help us
+locate Pac-Man any better than we would be able to with only the first
+two dimensions.
+
+So, the two-dimensional dataset consisting of the dataset's first two
+dimensions would be a good approximation of the three-dimensional
+dataset that we started with.
+
+**In most real-life scenarios, dimension reduction is not as easy as
+discarding dimensions. Typically, we will attempt to use data from all
+dimensions to create a completely new dataset whose dimensions have
+different meanings from the dimensions in the original dataset.Today we
+will illustrate this process.**
+
+## Chemical attributes of wine and dimension reduction
+
+We wil work with the wine data (found on D2L). This data set contains
+information about the chemical measurements of 13 different attributes
+of 178 different samples of wine. Altogether, this is a 13-dimensional
+dataset. If we consider a subset of the data consisting of only 2 of the
+13 attributes, we will have a 2-dimensional dataset comparable to our
+hypothetical Pac-Man data.
+
+With 2-dimensional data, we can always plot it on a 2-dimensional
+scatterplot.
+
+In this dataset, the first column records the class of the wine, or, in
+other words, what type of wine it is. Every other column records a
+measurement related to the chemical makeup of the wine.
+
+Although we might not know anything about the chemistry of wine, we can
+use pure data analysis tools to find patterns and draw conclusions that
+may be unnoticed even by chemistry experts.
+
+Consider the following scatterplot of the two-dimensional data created
+by the *flavanoids* and total *phenol* attributes:
+
+```{r}
+wine<-read.csv('wine.csv')
+
+
+plot(wine$flavanoid,wine$phenol)
+abline(a=1.1954,b=.54171,col='red',lwd=5)
+```
+
+After plotting the data, we observe that there appears to be a strong
+correlation between the flavanoid and phenol measurements.
+
+We can draw a line on the plot that represents this correlation.
+
+For now, don't worry about where we found the skope an intercept of the
+red line.
+
+As you can see, the red line follows the geometric shape of our data
+quite closely. The majority of the points in the data are quite close to
+the red line. If we wanted a concise way to describe the points, we
+could simply say what point on the red line they are closest to.
+Although sometimes this might not be accurate, describing this data
+using only the red line is a reasonable approximation to the actual
+data.
+
+## Why is dimension reduction something that we are interested in doing?
+
+Here are a couple of reasons:
+
+1.  One reason may be for the sake of compressing data. It may be useful
+    to reduce the dimensions of the data so that it can more easily fit
+    into your computer's memory.
+
+2.  A more interesting reason for dimension reduction is that it
+    provides insights into the underlying structure of our data and the
+    ways that different attributes relate to each other.
+
+Even if we don't have advanced training in chemistry, we can use what we
+have learned from our simple dimension reduction exercise to understand
+wine chemistry better.
+
+If we read a little more about phenols and flavanoids [for example, at
+this
+website:](https://www.researchgate.net/post/What_is_the_relation_between_total_Phenol_total_Flavonoids),
+we can learn that phenols and flavanoids both possess antioxidant
+activity. So, it could be that the red line on the chart represents the
+level of antioxidant activity of a particular wine, and that flavanoid
+and phenol measurements are both just capturing a noisy measurement of
+this one thing.
+
+So, dimension reduction has enabled us to generate a hypothesis about
+the chemical makeup of wine, even without advanced domain knowledge.
+
+## Dimension reduction with Principal Component Analysis
+
+**Refresher**
+
+Recall that:
+
+-   The Variance of a variable gives us an idea of how widely that
+    variable is spread out.
+
+-   The Covariance is variance that is measured for two different
+    variables together. It measures the extent to which their dispersion
+    matches. In other words, it measures the extent to which if one is
+    high, the other is also high, and how high each of them is expected
+    to be.
+
+-   The eigenvalues $\lambda$ of a matrix X are the solutions of
+    $$|X-\lambda I| = 0$$
+
+-   The corresponding eigenvectors $v$ of an eigenvalue $\lambda$ can be
+    found as the solutions of the linear equations system
+
+$$(X-\lambda I)v=0.$$ In other words the eigenvectors $v$ of an
+eigenvalue $\lambda$ create the base of the nullspace of $X-\lambda I$.
+
+When we have a square matrix such as a covariance matrix, its
+eigenvector and the associated eigenvalue have a special role. The most
+important thing to know about eigenvectors is that they express the
+directions of maximum variance in our data. The most important thing to
+know about eigenvalues is that they indicate which eigenvectors are the
+most important.
+
+**PCA: Principal Component Analysis**
+
+To accomplish PCA, we will take the covariance matrix of our data, and
+then find its eigenvectors.
+
+The eigenvectors of the covariance matrix are called **principal
+components**. The principal components enable us to re-express the data
+in different terms and different numbers of dimensions.
+
+The covariance matrix of the wine dataset will have 13 eigenvectors. We
+can interpret those eigenvectors as a set of 13 new dimensions.
+Essentially, we will be able to fully describe each observation in terms
+of a new set of dimensions that we discovered with PCA.
+
+Instead of re-expressing the data in terms of 13 new dimensions defined
+by the eigenvectors, we can select only the 12 most important of these
+new dimensions, and express the data in terms of those 12 dimensions
+instead of the original 13.
+
+PCA makes it easy to select which dimensions are the most important,
+because the importance of each eigenvector is measured by its
+corresponding eigenvalue.
+
+There is a new type of plot that we will create as part of PCA, called a
+scree plot. A scree plot is a simple line segment plot that shows the
+eigenvalues of a matrix represented in order from highest to lowest, in
+order to indicate the relative importance of their associated
+eigenvectors.
+
+```{r}
+
+# We do not use the class variable
+wine_attributes<-wine[,2:14]
+
+# We extract the covariance matrix
+
+wine_cov<-cov(wine_attributes)
+
+# We find the eigenvalues and eigen vectors of the the covariance matrix
+wine_eigen<-eigen(wine_cov)
+
+str(wine_eigen)
+
+# Extract eigenvectors
+head(wine_eigen$vectors)
+
+# Extract eigenvalues
+wine_eigen$values
+
+```
+
+R has compiled the eigenvectors into a square matrix the same size as
+our original covariance matrix. Each column of this new matrix is one of
+the eigenvectors of the covariance matrix.
+
+```{r}
+wine_eigen$vectors[,1]
+```
+
+We can understand our first principal component as follows:
+
+Principal Component 1 = -0.0016592647 \* alcohol + 0.0006810156 \* malic
+-0.0001949057 \* ash + 0.0046713006 \* alcalinity -0.0178680075 \*
+magnesium - 0.0009898297 \* phenol -0.0015672883 \* flavanoid
++0.0001230867 \* nonfphenol -0.0006006078 \* proanthocyanin
+-0.0023271432 \* color -0.0001713800 \* hue -0.0007049316 \* od280
+-0.9998229365 \* proline
+
+So, each element of the eigenvector is a coefficient in this equation to
+generate a new principal component.
+
+The principal component is a linear combination of the original
+dimensions. We can use each of the principal components as new
+dimensions.
+
+Instead of describing an observation by saying "it has a 14.23
+measurement for alcohol, a 1.71 measurement for malic…." and so on, we
+can describe it by saying something like "it has a 5.62 measurement for
+principal component 1, a 9.19 measurement for principal component 2…."
+and so on.
+
+**Reducing the dimensions**
+
+If we look at the eigenvalues we have found, we can see the relative
+importance of each of these eigenvectors.
+
+```{r}
+plot(wine_eigen$values,type='o')
+```
+
+To decide how many dimensions to use for dimension reduction, we can
+look at this scree plot and choose a number of dimensions corresponding
+to the number of eigenvalues that are relatively high compared to the
+rest.
+
+Here the first dimension is the highest so only the first eigenvector
+will be sufficient to represent or re-express the 12 variables.
+
+Here is how we create the transformed or in other words reduced data
+set. If $X$ is our data set with columns as variables and rows as data
+points and E is the matrix of the first $n$ most important eigenvectors
+then the reduced data can be found as :
+
+$$X_{red} = XE$$
+
+```{r}
+
+neigen<-1
+
+X <- as.matrix(wine_attributes)
+E <- as.matrix(wine_eigen$vectors[,1:neigen])
+
+X_red <- X%*%E
+
+head(X_red)
+
+```
+
+Here, we have a one-dimensional dataset that describes each observation
+with only one number. So, we are saying that the first observed wine has
+a score of -1067.0557 on principal component 1.
+
+We have accomplished dimension reduction!
+
+If we wanted to get a two dimesnional representation of our wine data
+then we would use the first and second eigenvector.
+
+```{r}
+
+neigen<-2
+
+X <- as.matrix(wine_attributes)
+E <- as.matrix(wine_eigen$vectors[,1:neigen])
+
+X_red2 <- X%*%E
+```
+
+Lets visualize the reduced data set and color it by class
+
+```{r}
+library(ggplot2)
+
+X_red2 <- as.data.frame(X_red2)
+X_red2$class <- as.factor(wine$class)
+
+colnames(X_red2)[1:2]<- c('PC1','PC2')
+
+ggplot(X_red2, aes(x= PC1, y= PC2, color = class))+geom_point()
+
+```
+
+Indeed we can observe the walking on the PC1 axis the variability of the
+PC1 score of wines changes more, while walking on the PC2 axis the
+values of the data points are within a smaller range. PC1 axis also
+uncovers a way to classify/cluster wines of type 1 from 2 and 3.
+
+```{r}
+library(C50)
+
+wine_red <- X_red2
+wine_red$class <- as.factor(ifelse(wine_red$class!='1', '2or3','1'))
+
+wine_tree <- C5.0(class~PC1+PC2, data= wine_red)
+
+plot(wine_tree)
+```
+
+# Tasks
+
+## Task1
+
+The USA Forensic Science Service created a dataset that records types of
+glass and their levels of oxide content (i.e. Na, Fe, K, etc).
+
+The oxide content is described by 10 variables. Here we want to use
+Principal component analysis to reduce the data set to fewer dimensions.
+
+```{r}
+glass<-readRDS('glass.rds')[,-1]
+
+glass$Type <- factor(glass$Type)
+
+dim(glass)
+```
+
+### Create a subset of the glass data that doesn't include the Type variable and calculate the covariance matrix of the subset.
+
+```{r}
+notype <- subset(glass, select = -c(Type))
+plot(notype,pch = 19)
+# We extract the covariance matrix
+
+notypecov<-cov(notype)
+notypecov
+```
+
+### Find the eigenvalues and eigenvectors of the covariance matrix of the previous question.
+
+```{r}
+# We find the eigenvalues and eigen vectors of the the covariance matrix
+notypeeigen<-eigen(notypecov)
+
+str(notypeeigen)
+
+# Extract eigenvectors
+head(notypeeigen$vectors)
+
+# Extract eigenvalues
+notypeeigen$values
+```
+
+### Create the scree plot of eigenvalues. Which eigevalues are the largest? From which eigenvalue and on all eigenvalues are about the same?
+
+```{r}
+plot(notypeeigen$values,type='o')
+#after about 4 or 6 they are all the same with each one before being lerger and eigen value 1 is the largest
+```
+
+### Transformed/reduce the glass data set to four dimensions using the first 4 eigenvectors found above.
+
+```{r}
+neigen<-4
+
+X <- as.matrix(notype)
+E <- as.matrix(notypeeigen$vectors[,1:neigen])
+
+X_red <- X%*%E
+
+head(X_red)
+
+X_red2 <- as.data.frame(X_red2)
+X_red2$Type <- notype$Type
+
+#colnames(X_red2)[1:4]<- c('PC1','PC2','PC3','PC4')
+
+#ggplot(X_red2, aes(x= PC1, y= PC2, color = class))+geom_point()
+```
+
+### Create a dataframe that will have the 4 pricipal components and the variable Type. Then create 1) a scatterplot of PC1 vs PC2 2) a scatterplot of PC1 vs PC3, 3) a scatterplot of PC2 vs PC4, all of them colored by the type of the glass. Is PC1 sufficient to classify glass samples to different types? Is this reasonable based on the number of eigenvectors used?

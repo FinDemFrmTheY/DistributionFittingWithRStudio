@@ -1,0 +1,294 @@
+---
+title: "In-class Assignment 32"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-04-5"
+author: STT 461
+---
+
+\newpage
+
+# Introduction to k-medoids clustering and WSS/Elbow plot of optimal clusters.
+
+k-medoids is another type of clustering algorithm that can be used to find natural groupings in a dataset.
+
+A medoid can be defined as a point in the cluster, whose dissimilarities with all the other points in the cluster are minimum.
+
+k-medoids clustering is very similar to k-means clustering, except for a few differences.
+
+The k-medoids clustering algorithm has a slightly different optimization function than k-means.
+
+$$\sum_{i=1}^k \sum_{P_j \text{ in  cluster } i} d(P_j - C_i)$$
+
+where:
+
+-   $P_j$ is a point in cluster i
+
+-   $C_i$ is the medoid of cluster i
+
+-   $k$ is the number of clusters.
+
+-   The difference with kmeans is that the instead of medoids we use the means of each cluster.
+
+-   d is one of the distance measures (Euclidean, Manhattan, other). Typically the Manhanttan distance is used for k-medoids.
+
+The k-medoids Clustering Algorithm:
+
+There are many different types of algorithms to perform k-medoids clustering, the simplest and most efficient of which is Partitioning Around Medoids, or PAM for short.
+
+In PAM, we do the following steps to find cluster centers:
+
+1.  Choose k data points from the scatter plot as starting points for cluster centers.
+
+2.  Calculate their distance from all the points in the scatter plot.
+
+3.  Classify each point into the cluster whose center it is closest to.
+
+4.  Select a new point in each cluster that minimizes the sum of distances of all points in that cluster from itself.
+
+5.  Repeat Step 2 until the centers stop changing.
+
+```{r}
+library(ggplot2)
+
+x <- c( 1,2,3,14,15,20)
+y <- c(30, 28,35, 10,25,15)
+id <- as.factor(c(1:6))
+
+data_to_cluster <- data.frame(id = id, x=x, y=y)
+
+ggplot(data_to_cluster, aes(x=x, y=y, color =id)) + geom_point(size = 5)
+
+```
+
+We can get the distance of every pair of points using the function dist() and inputting the dataset and the type of distance to use.
+
+```{r}
+
+D <- as.matrix(dist(data_to_cluster[,-1], method = "manhattan"))
+
+```
+
+Let's say that point 1 and point 4 are the randomly selected initial medoids.
+
+Then we can classify the points to the closest medoid and find the cost function.
+
+```{r}
+D
+clusters <- ifelse(D[1,]<D[4,], "1","2")
+clusters
+cost <- sum(D[1, clusters =='1'])+ sum(D[4, clusters =='2'])
+cost
+```
+
+The k-medoids will go through all the possible pairs of medoids and selct the one that minimizes the cost function.
+
+```{r}
+D <- as.matrix(dist(data_to_cluster[,-1], method = "manhattan"))
+
+clustering_res <- data.frame( medoid1=1, medoid2=4, cost = 37)
+
+for(i in 1:5){
+  for(j in seq(i+1,6)) {
+    print(c(i,j))
+    clusters <- ifelse(D[i,]<D[j,], "1","2")
+    cost <- sum(D[i, clusters =='1'])+ sum(D[j, clusters =='2'])
+    res <- c(i,j,cost)
+    clustering_res <- rbind(clustering_res, res)
+  }
+}
+
+best_results <- which.min(clustering_res$cost)
+
+clustering_res[best_results,]
+```
+
+## K-medoids in R
+
+The code above was an example of k-medoids for 2 clusters when we have a small data set.
+
+Let's see the R functions that implement the k-medoids algorithm.
+
+For that we wil need to install and load the package cluster.
+
+Use install.packages("cluster").
+
+```{r}
+library(cluster)
+
+kmedoids_res <- pam(data_to_cluster[,-1],2, metric = "manhattan")
+
+str(kmedoids_res)
+
+factoextra::fviz_cluster(kmedoids_res, data = data_to_cluster[,-1], 
+                         palette = 'jco',
+                         ggtheme = theme_minimal())
+
+p_kmedoids <- factoextra::fviz_cluster(kmedoids_res, data =data_to_cluster[,-1],
+                                       main = "kmeans Cluster plot",
+                                       palette = 'jco',
+                                       ggtheme = theme_minimal())
+```
+
+## Differences of kmedoids and kmeans
+
+Lets get the kmeans results for the synthetic data set that we have.
+
+```{r}
+kmeans_res <- kmeans(data_to_cluster[,-1],2)
+
+p_kmeans <- factoextra::fviz_cluster(kmeans_res, data =data_to_cluster[,-1],
+                                       main = "kmeans Cluster plot",
+                                       palette = 'jco',
+                                       ggtheme = theme_minimal())
+
+par(mfrow = c(1, 2))
+
+p_kmedoids
+p_kmeans
+```
+
+-   Cluster centers: Both the k-means and k-medoids algorithms find cluster centers in different ways. The center of a k-medoids cluster is always a data point in the dataset. The center of a k-means cluster does not need to be a data point in the dataset.
+
+-   Presence of outliers: k-means clustering is more sensitive to outliers than k-medoids. Cluster center positions can shift significantly due to the presence of outliers in the dataset, so we use k-medoids clustering when we have to build clusters resilient to outliers.
+
+-   Computational complexity: Of the two methods, k-medoids clustering is computationally more expensive. When our dataset is too large (\>10,000 points) and we want to save computation time, we'll prefer k-means clustering over k-medoids clustering. Whether your dataset is large or not is entirely dependent on the computation power available.
+
+## Optimal number of clusters
+
+Starting today and continuing on Monday we will explore measures that can help us decide what is the optimal namber of cluster in our data set.
+
+We will study the:
+
+-   Within Sum of Squares (WSS) Distances/ Elbow method
+
+-   The Gap method
+
+-   The Silhouette method
+
+Today we will explore WSS.
+
+To identify a cluster in a dataset, we try to minimize the distance between points in a cluster, and the Within-Sum-of-Squares (WSS) method measures exactly that.
+
+The WSS score is the sum of the squares of the distances of all points within a cluster.
+
+In this method, we perform the following steps:
+
+1.  Calculate clusters by using different values of K.
+
+2.  For every value of K, calculate WSS using the following formula:
+
+$$\sum_{k=1}^K \sum_{i \in S_k}\sum_{j=1}^p (x_{ij} - c_{kj}) $$ where $S_k$ are the observations in the kth cluster and $c_{kj}$ is the jth variable of the kth cluster center.
+
+3.  Plot number of clusters k versus WSS score.
+
+4.  Identify the k value after which the WSS score doesn't decrease significantly and choose this k as the ideal number of clusters. This point is also known as the elbow of the graph, hence the name "elbow method".
+
+The plot can be created using the factoextra package and the fviz_nbclust() function, that needs the following input.
+
+-   the data set
+
+-   FUNcluster: the clustering function kmeans, cluster::pam
+
+-   method = c("silhouette", "wss","gap_stat"),
+
+-   k.max the maximum number of clusters to consider, must be at least two.
+
+-   dist object as produced by dist(), i.e.: diss = dist(x, method = "euclidean"). If NULL, dist(x) is computed with the default method = "euclidean"
+
+Let's get the WSS or Elbow plot for the clustering of the simulated dataset above when using kmediods and the manhattan distance.
+
+```{r}
+library(factoextra)
+
+fviz_nbclust(data_to_cluster[,-1],
+             cluster::pam, 
+             method = "wss",
+             k.max=5, 
+             diss= D)
+```
+
+The WSS is about the same for number of clusters equal to 3,4,5.
+
+We would choose 2 clusters.
+
+Let's get the WSS or Elbow plot for the clustering of the simulated dataset above when using kmeans and the euclidean distance.
+
+```{r}
+library(factoextra)
+
+fviz_nbclust(data_to_cluster[,-1],
+             kmeans, 
+             method = "wss",
+             k.max=5)
+```
+
+We will reach the same result.
+
+# Task 1
+
+Load the whole sales data set includes the annual spending monetary units by category of product. For this task you will find the optimal number of clusters for retail customers (Channel='2') using the amount spend in Grocery and Frozen products and we will perform kmedoids clustering.
+
+## Load and filter the data set to have only retail customers and the Grocery and Frozen variables.
+
+```{r}
+
+ws<-read.csv('wholesale_customers_data.csv',header = TRUE)
+
+retail_idx <- ws$Channel==2
+
+groc_froz <- ws[retail_idx, 5:6]
+
+ggplot(groc_froz, aes( x= Grocery, y= Frozen)) + geom_point()
+```
+
+## Use the fviz_nbclust() function of the factoextra package to find the optimal number of clusters in this data set, when using kmedoids as clustering algorithm, with the manhattan distance. Notice k.max has to be at least 2 and at most n-1, where n is the number of customers in the dataset.
+
+```{r}
+#p_kmeans <- factoextra::fviz_cluster(kmeans_res, data =data_to_cluster[,-1],
+                                       #main = "kmeans Cluster plot",
+                                       #palette = 'jco',
+                                       #ggtheme = theme_minimal())
+
+#fviz_nbclust(data_to_cluster[,-1],
+             #kmeans, 
+             #method = "wss",
+             #k.max=5)
+
+#D <- as.matrix(dist(groc_froz, method = "manhattan"))
+
+fviz_nbclust(groc_froz,
+             cluster::pam, 
+             method = "wss",
+             k.max=20, 
+             diss= D)
+
+
+# p_kmedoids <- factoextra::fviz_cluster(kmedoids_res, data =groc_froz,
+#                                        main = "kmeans Cluster plot",
+#                                        palette = 'jco',
+#                                        ggtheme = theme_minimal())
+```
+
+## Based on the WSS elbow plot decide the optimal number of clusters and apply kmedoids to get the predicted clusters.
+
+```{r}
+kmedoids_res <- pam(groc_froz,8, metric = "manhattan")
+
+fviz_cluster(kmedoids_res, data = groc_froz, 
+                         palette = 'jco',
+                         ggtheme = theme_minimal(), method ='wss', k.max = 8)
+```
+
+## Use the fviz_cluster() function of the factoextra package to plot the predicted clusters.
+
+```{r}
+fviz_cluster(kmedoids_res, data = groc_froz, 
+                         palette = 'jco',
+                         ggtheme = theme_minimal(), method ='wss', k.max = 8)
+```

@@ -1,0 +1,289 @@
+---
+title: "In-class assignment 2"
+author: "STT 461"
+date: "2024-01-10"
+output: pdf_document
+---
+
+
+## Data types
+
+Below are the basic data types that we will use for this course:
+
+**numeric**
+Real numbers, stored as some number of decimal places and an exponent. 
+
+If you type x <- 2, then x will be stored as numeric data.
+```{r}
+x <- 2
+x
+str(x)
+```
+**integer**
+
+Integers. If you type x <- 2L, then x will be stored as an integer.3 When reading data in from files, R will detect if all elements of a vector are integers and store that data as integer type.
+
+```{r}
+x <- 2L
+x
+str(x)
+```
+
+**character**
+
+A collection of characters, also called a string. If you type x <- "hello", then x is a character variable. Compare str("hello")
+
+```{r}
+x <- "hello"
+x
+str(x)
+```
+
+**logical** 
+
+Either TRUE or FALSE. The operators !, &, and | perform Boolean logic NOT, AND, and OR, respectively, on logical data.
+
+**factor**
+Factor data takes on values in a predefined set. The possible values are called the levels. Levels are stored efficiently as numbers, and their names are only used for output. For example, a rating variable might take values high, medium, and low. A variable continent could be set up to allow only entries of Africa, Antarctica, Asia, Australia, Europe, North America, or South America. Factor type data is common in statistics, and many R functions only work properly when data is in factor form.
+
+
+## Simulating Probability
+
+```{r}
+sample(x = 1:10, size = 1)
+
+sample(x = 1:10, size = 20, replace = TRUE)
+```
+
+If you run the above code many time do get the same output?
+
+```{r}
+set.seed(20)
+sample(x = 1:10, size = 1)
+sample(x = 1:10, size = 20, replace = TRUE)
+```
+
+What about now?
+
+**Example of simulating probabilities**
+In the United States, human blood comes in four types: O, A, B, and AB. These types occur with the following probability distribution:
+ 
+Type |	A	|AB	|B|	O|
+------|------|------|------|------|
+Probability | 0.40 | 0.04 | 0.11 | 0.45
+
+We can sample thirty blood types from this distribution by defining a vector of blood types and a vector of their probabilities:
+
+```{r}
+bloodtypes <- c("O", "A", "B", "AB") 
+bloodprobs <- c(0.45, 0.40, 0.11, 0.04)
+sample(x = bloodtypes, size = 30, prob = bloodprobs, replace = TRUE)
+
+```
+
+Observe that a large sample reproduces the original probabilities with reasonable accuracy:
+
+```{r}
+set.seed(20)
+sim_data <- sample(
+x = bloodtypes, size = 10000, prob = bloodprobs, replace = TRUE
+)
+table(sim_data)
+
+```
+
+Simulated Probabilities 
+```{r}
+table(sim_data)/10000
+```
+
+Estimate the probability that a random person has blood type O.
+
+```{r}
+event <- sim_data == 'O'
+head(event)
+length(event)
+
+# the mean function will find the proportion of TRUEs out of 10000 trials.
+# it treats TRUEs are 1s and FALSEs as 0s.
+
+estimated_prob_O <- mean(event)
+estimated_prob_O
+```
+
+## Why repeating the experiment many times and counting the times an event occured helps as estimate its probability very accurately?
+
+The following theorem is a consequence of Law of Large numbers.
+
+**Theorem**
+Let E be an event with probability $p$. Let $m_n$ be the number of times that E occurs in $n$ repeated trials, where we assume the outcome of trials do not affect the outcome of other trials. 
+
+Then
+$$ \lim_{n \rightarrow \infty} \frac{m_n}{n} = p $$
+
+
+## Simulations with _replicate_ 
+
+Workflow for simulation of probabilities with more complicated events: 
+
+1. Write code that performs the experiment a single time.
+2. Replicate the experiment a small number of times and check the results:
+3. replicate(100, {	EXPERIMENT GOES HERE	}))
+4. Replicate the experiment a large number of times and store the result:
+5. event <- replicate(10000, {	EXPERIMENT GOES HERE	}))
+6. Compute probability using mean(event).
+
+The purpose of this example is to investigate the rate at which the proportion of successes converges to the true probability in a specific setting. 
+
+To do so, we need to choose an experiment and an event E for which we know P(E).
+
+Suppose two dice are rolled. Let E denote the event that the sum of the dice is six. By counting, we know that P(E) = 5/36 =0.138888.
+
+
+
+```{r}
+# single trial and check
+
+roll_2_dice <- sample(1:6,2,replace =TRUE)
+roll_2_dice
+sum(roll_2_dice) == 6
+
+```
+
+Estimated probability with 10 trials
+
+```{r}
+trials = 10
+
+event <- replicate(trials, {
+  roll_2_dice <- sample(1:6,2,replace = TRUE)
+  sum(roll_2_dice) == 6
+  })
+
+event
+
+mean(event)
+
+```
+
+Estimated probability with 10000 trials
+
+```{r}
+trials = 10000
+
+event <- replicate(trials, {
+  roll_2_dice <- sample(1:6,2,replace = TRUE)
+  sum(roll_2_dice) == 6
+  })
+
+mean(event)
+
+```
+
+
+Plot true probability and estimated probability based on different number of trials.
+
+```{r}
+set.seed(20)
+trials = c(seq(from = 1, to = 2000, by = 100), 
+           seq(from = 3000, to = 10000, by = 1000))
+y = c()
+
+for(i in trials){
+  
+  event <- replicate(i, {
+  roll_2_dice <- sample(1:6,2,replace = TRUE)
+  sum(roll_2_dice) == 6
+  })
+ prob <- mean(event)
+ 
+ y <- c(y,prob)
+}
+
+plot(trials, y, 
+     xlab = 'trials', ylab = 'Estimated Probability')
+abline(h = 5/36, col = 'red', lty = 3)
+```
+
+
+## In-class practice
+
+### Task 1
+
+1. Consider the built-in data frame *airquality*.
+2. How many observations of how many variables are there?
+3. What are the names of the variables?
+4. What type of data is each variable?
+5. Do you agree with the data type that has been given to each variable? What would have been some alternative choices?
+
+```{r}
+air_q <- airquality
+head(airquality)
+
+# Number of columns
+ncol(air_q)
+
+# Number of rowa
+nrow(air_q)
+```
+
+### Task 2
+A hat contains slips of paper numbered 1 through 6. You draw two slips of paper at random from the hat, without replacing the first slip into the hat.
+
+1. Write out the sample space S for this experiment.
+2. Write out the event E, “the sum of the numbers on the slips of paper is 4.”
+3. Find P(E).
+4. Let F be the event “the larger number minus the smaller number is 0.” 
+What is P(F)?
+
+### Task 3
+
+Suppose the proportion of M&M’s by color is:
+
+Yellow |	Red	| Orange | Brown | Green | Blue
+------- | -------| -------| -------|-------| -------|
+0.14	|0.13| 0.20 |	0.12|	0.20|	0.21
+
+1. What is the probability that a randomly selected M&M is not green?
+2. What is the probability that a randomly selected M&M is red, orange, or yellow?
+3. Estimate the probability that a random selection of four M&M’s will contain a blue one.
+4. Estimate the probability that a random selection of six M&M’s will contain all six colors.
+
+### Task 4
+
+Suppose there are two boxes and each contain slips of papers numbered 1-8. 
+You draw one number at random from each box.
+
+1. Estimate the probability that the sum of the numbers is 8.
+2. Make a plot that illustrates the true probability and estimated probabilities for different number of simulation trials.
+3. Estimate the probability that at least one of the numbers is a 2.
+
+
+### Task 5 
+
+Blood types O, A, B, and AB have the following distribution in the United States:
+
+Type |	A	|AB	|B|	O|
+------|------|------|------|------|
+Probability | 0.40 | 0.04 | 0.11 | 0.45
+
+Estimate the probability that two randomly selected people have the same blood type?
+
+
+### Task 6 
+
+A fair coin is repeatedly tossed. Estimate the probability that you observe heads for the third time on the 10th toss.
+
+### Task 7
+Use the dbinom, pbinom,rbinom to complete this task.
+
+In October 2020, the YouTuber called “Dream” posted a speedrun of Minecraft and was accused of cheating.
+
+In Minecraft, when you trade with a piglin, the piglin gives you an ender pearl 4.7% of the time. Dream got 42 ender pearls after 262 trades with piglin.
+
+1. If you trade 262 times, what is the expected number of ender pearls you receive?
+
+2. What is the probability of getting 42 or more ender pearls after 262 trades?
+
+3. Do you think Dream was cheating?
+

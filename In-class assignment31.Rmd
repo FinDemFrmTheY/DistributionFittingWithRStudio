@@ -1,0 +1,77 @@
+---
+title: "In-class Assignment 31"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+---
+
+\newpage
+
+# K-means in R.
+
+The k- means algorithm has the pre-built function in R called kmeans(). Today we will use this function and we will use the package factoextra to hep us visualize the clusters better.
+
+Install in your R console the factoextra package as install.packages('factoextra').
+
+Let's work again with the Petal measurements of the iris data to find a clustering of plants.
+
+```{r}
+library(ggplot2)
+
+iris_data <- iris
+
+ggplot(iris_data, aes(x = Petal.Length, y = Petal.Width, color =Species)) + geom_point()
+
+```
+
+Let's use the kmeans function and store the output in km.res. The documantation of kmeans can be found [here](https://www.rdocumentation.org/packages/stats/versions/3.6.2/topics/kmeans).
+
+```{r}
+petal_data <- iris_data[,3:4]
+km.res <- kmeans(petal_data,3)
+str(km.res)
+```
+
+The cluster object contains the predicted clusters, centers has the last centers used for clustering and then there is information about the sum of squared distances of points from their cluster center (withinss), the average of the square distances between the centroids (betweenss) and totss which is the summation of withinss and betweenss.
+
+Let's visualize the clustering using fviz_cluster of factoextra package.
+
+In data, we need to enter the data on which clustering was done. In pallete, we're selecting the type of the geometry of points, and in ggtheme, we're selecting the theme of the output plot:
+
+```{r}
+
+library(factoextra)
+fviz_cluster(km.res, data = petal_data,palette = "jco",ggtheme = theme_minimal())
+
+```
+
+# Market Segmantation
+
+The whole sales data set includes the annual spending monetary units by category of product.
+
+Let's use kmeans clustering to segment customers to groups based on the amount they spent on Groceries and Frozen products.
+
+```{r}
+ws<-read.csv('wholesale_customers_data.csv',header = TRUE)
+
+groc_froz <- ws[,5:6]
+
+km.res <- kmeans(groc_froz, 3)
+
+library(factoextra)
+fviz_cluster(km.res, data = groc_froz,palette = "jco",ggtheme = theme_minimal())
+
+```
+
+How many clusters should we use ?
+
+```{r}
+#we talked and went over this in class but it seems as though 6 clusters would be best for this data
+
+```

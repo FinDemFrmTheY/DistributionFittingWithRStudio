@@ -1,0 +1,199 @@
+---
+title: "In-class Assignment 12"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-9"
+author: STT 461
+---
+\newpage
+
+
+
+# T-test for paired data and Bootstrap test for a mean
+
+## T-test for paired data
+
+For the paired two sample t-test, we require data $x_{1,1},..., x_{1,n}$ drawn from one population and $x_{2,1},..., x_{2,n}$ drawn from a second population.
+
+The data come in pairs, so that $x_{1,i}$ and $x_{2,i}$ are not independent.
+
+
+
+If we compute the difference $d_i = x_{1,i}-x_{2,i}$ for each pair, then the resulting differences will be independent and contain information about which population is larger. 
+Then we simply perform a one sample t-test to test the differences against zero. The mean and variance of $d$ are correspondingly $\bar{d}$ and $s^2_d$. So the test statistic is:
+$$T = \frac{\bar{x}_1-\bar{x}_2}{s_d/\sqrt{n}}$$
+When the following assumptions are met, the T test statistic follows a t-distribution with $n-1$ degrees of freedom.
+
+_Assumptions_
+
+1. The samples are paired
+2. The population data are normally distributed or the number of pairs is large enough.
+
+
+
+## Paired t-test with t.test() function
+
+For this example we will use the cows_small data set in the fosdata package. 
+Cows in California were sprayed down with water using nozzle type TK0.75 and TK12. The temperature of the cows' shoulders were measured after 3 minutes.
+
+According to the manufacturer of the TK0.75, it sprays 0.4 liters per minute at 40 PSI, while the TK12 sprays 4.5 liters per minute.  
+
+We wish to determine whether there is a difference between nozzle TK0.75 and nozzle TK12 in terms of the mean amount that they cool down cows in a three-minute period.
+
+Let $\mu_1$: denote the mean change in temperature of cows sprayed with TK0.75
+
+Let $\mu_2$: denote the mean change in temperature of cows sprayed with TK12.
+
+Ho: $\mu_1 = \mu_2$ vs Ha:$\mu_1 \neq \mu_2$.
+
+Let's load the data and check the assumptions:
+
+```{r}
+library(ggplot2)
+cows_small <- fosdata::cows_small
+
+cat('there are ', nrow(cows_small), ' pairs of measurements in the data set')
+
+
+ggplot( cows_small, aes(x = tk_0_75 - tk_12)) + geom_histogram()
+
+ggplot(cows_small, aes(y = tk_0_75 - tk_12)) +
+geom_boxplot()
+  
+ggplot(cows_small, aes(sample = tk_0_75 - tk_12)) +
+geom_qq() +
+geom_qq_line()
+```
+
+We see that although we only have a few pairs, the historgram of the differences is bell shaped and symmetric. So we will move on with the t.test.
+
+```{r}
+test_res <- t.test(cows_small$tk_0_75, cows_small$tk_12, paired = TRUE, 
+       alternative = "two.sided")
+
+cat('A 95% CI from then mean difference is ', test_res$conf.int)
+cat('The p-value is ', test_res$p.value)
+```
+
+Hence we are 95% confident that 0 is a plausible value for the mean difference and we observe that the p-value  is larger than the significance level of 0.05.
+We are inclined to believe that both cooling methods had the same effect in reducing the temperature of cows.
+
+## Bootstrap hypothesis testing for a mean.
+
+Hypothesis testing is also possible with bootstrap methods.
+
+Given data $x_1,..., x_n$, we want to test Ho: $\mu = \mu_0$ vs Ha:$\mu \neq \mu_0$
+
+We wish to estimate the sampling distribution of $\bar{X}$ under the null hypothesis. 
+
+One problem with using our data to do so is that the mean of our data is not $\mu_0$! 
+
+The solution is to transform the data by adding $\mu_0 - \bar{x}$ to each data point so that the mean of our data is $\mu_0$:
+$y_i = x_i +\mu_0 - \bar{x}$.
+
+By resampling $y_i$, we get an estimate of the $\bar{X}$ distribution under the null hypothesis.
+
+The p-value is then the proportion of the estimated distribution which is as extreme as the observed value $\bar{X}$.
+
+
+## Example of Bootsrap HT for a mean
+
+Consider the weight_estimate data set in the fosdata package.
+In this experiment,10 participants watched actors pick up objects of various weights, and then estimated the weight of the object. Let µ be the mean value that a six-year-old child would estimate for the 200-gram object.
+
+We wish to test Ho: $\mu = 200$ vs Ha:$\mu \neq 200$ using a significance level of $\alpha = 0.05$
+
+We start by examining the data. The histogram of mean200 is shown below with the hypothesized mean,200, in blue and the sample mean $\bar{x}$in red.
+
+```{r}
+weight <- fosdata::weight_estimate
+weight_6 <- weight [weight$age == 6,]
+samp_mean <- mean(weight_6$mean200)
+samp_mean
+
+
+```
+
+```{r}
+h1 <- ggplot( weight_6, aes(x = mean200)) + geom_histogram(binwidth = 30)
+h1 <- h1 + geom_vline(xintercept = 200, col = 'red')
+h1 <- h1 + geom_vline(xintercept = samp_mean, col = 'blue')
+h1
+```
+
+We move the data to be centered at the red line, i.e the hypothesized mean
+
+```{r}
+weight_forboot <- weight_6$mean200 - samp_mean + 200
+mean(weight_forboot)
+```
+
+We resample from this data and see how often we get a sample mean that is 241.6 or larger.
+
+```{r}
+set.seed(10)
+Xbar <- replicate(10000, {
+  boot_weight <- sample(weight_forboot, replace = TRUE)
+  mean(boot_weight)
+})
+
+cat('The p-value is ', 2*mean(Xbar >= samp_mean), 'and is larger than the significance level of 0.05' )
+```
+ Hence we have evidence that the null hypothesis is not compatible with the observed mean estimate of 241.6 gram. We are inclined to believe that there are evidence that the mean estimate of the 6-year old children was different that 200 gram.
+
+```{r}
+h1 <- ggplot( data.frame(Xbar), aes(x = Xbar)) + geom_histogram(binwidth = 20)
+h1 <- h1 + geom_vline(xintercept = 200, col = 'red')
+h1 <- h1 + geom_vline(xintercept = samp_mean, col = 'blue')
+h1
+
+```
+
+
+# Tasks
+
+## Task 1
+Experimenters measured the leg strength of adults using two methods: a stationary
+isometric dynamometer and a Wii Balance Board. 
+The strength (in kg) of each adult is reported in fosdata::leg_strength.
+Test for a difference in the mean leg strength as measured with these two devices.
+
+```{r}
+strength <- fosdata::leg_strength
+
+```
+### 1(a) Write the null and alternative hypothesis for this test
+### 1(b) Check if the assumptions for the appropriate t.test are met. Are the data paired?
+### 1(c) Conduct the test.
+### 1(d) What is your conclusion? Use a significance level of $\alpha = 0.05$
+
+## Task 2 
+Consider the cows_small data set in the fosdata package that was discussed.
+
+Is there sufficient evidence to conclude that the mean temperature change associated with the TK12 nozzle is less than the mean temperature change associated with not spraying the cows at all; that is, with the control?
+
+```{r}
+cows_small <- fosdata::cows_small
+```
+### 2(a) Write the null and alternative hypothesis for this test
+### 2(b) Check if the assumptions for the appropriate t.test are met.
+### 2(c) Conduct the test.
+### 2(d) What is your conclusion? Use a significance level of $\alpha = 0.05$
+
+## Task 3 
+
+The data set morley is built into R. The Speed variable contains 100 measurements
+of the speed of light, conducted by A. A. Michelson in 1879.
+Measurements have 299000 km/s subtracted from them.
+
+The currently accepted speed of light is 299792 kilometers/second. 
+
+### 3(a)Perform a bootstrap hypothesis test at the $\alpha = 0.05$ level of Ho: $\mu = 792$ vs Ha:$\mu \neq 792$. 
+
+
+### 3(b) What is your conclusion

@@ -1,0 +1,358 @@
+---
+title: "In-class Assignment 23"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+---
+
+\newpage
+
+# Cross validation
+
+## Cross validation for regression models
+
+For linear and logistic regression models we use all the data to estimate the coefficients of the model (in other words to train the model).
+
+For linear models, we measured the strength of the model with the $R^2$ and the accuracy of the model using the $$SSE = \sum_{i=1}^n(y_i-\hat{y}_i)^2$$
+
+OR better
+
+$$MSE= \frac{\sum_{i=1}^{n_{test}}(y_i-\hat{y}_i)^2}{n_{test}}$$ where $n_{test}$ is the number of all predictions.
+
+In the same way, for logistic regression models we can measure the performance of the model using various measures. One of them is the accuracy, i.e. the proportion of correct predictions out of all predictions
+
+$Accuracy=\frac{TruePositive + TrueNegative}{n_{test}}$, where $n_{test}$ is the number of all predictions.
+
+But, in both cases, we do not know if the performance of the model will be validated on a new set of data. Also, the model will perform well for the data we used to train it (overfitting), but it is always our aim to use it to make predictions of new data.
+
+How can we measure the prediction accuracy of a model in regard to new data?
+
+This is what cross validation is used for.
+
+In cross validation,
+
+-   We split the data into training and testing
+
+-   When we use one point for testing and cthe rest for training, we perform *Leave-One-Out Cross Validation(LOOCV)*
+
+-   We estimate the coefficients using the training set and measure the error in estimation for the testing set. Then we calculate $MSE=SSE/(n_{test})$ for linear regression and Accuracy for logistic regression,overall testing data.
+
+    OR
+
+-   With *k-fold Cross Validation*, we split the data into training (80%) and testing (20%).
+
+-   Then we split the training set to $k$ subsets that one by one will be used to measure the $MSE$/Accuracy of the model(validation) trained by the $k-1$ subsets.
+
+-   We use the model trained by the set of subsets which led to the lowest $MSE$/Accuracy. We evaluate the model by finding the MSE of the testing data.
+
+-   Notice k can be 5 or 10 or more. But since the assumptions of the model need to hold for each fold we will need adjust $k$ based on the sample size.
+
+*LOOOCV example*
+
+We are wondering if sodium using calories and the squared calories is better, than the model that predicts sodium only using calories.
+
+We will perform LOOCV to both models and choose the one with the lowest MSE.
+
+```{r}
+hot_dogs <- fosdata::hot_dogs
+hot_dogs$calories_sq <- (hot_dogs$calories)^2
+```
+
+Let's take out the 5th observation from the hot_dog data set and use it for testing, the rest will be for training. The we will find the residual squared for the 5th observation.
+
+```{r}
+test_obs <- 5
+test <- hot_dogs[test_obs,]
+train <- hot_dogs[-test_obs,]
+
+# Model 1
+sodium_mod_1 <- lm(sodium~calories, data = train)
+pred_1 <- predict(sodium_mod_1, newdata=test)
+err1 <- test$sodium - pred_1 
+mean(err1^2)
+
+# Model 2
+sodium_mod_2 <- lm(sodium~calories + calories_sq, data = train)
+pred_2 <- predict(sodium_mod_2, newdata=test)
+err2 <- test$sodium - pred_2 
+mean(err2^2)
+```
+
+We want to do that for every data point in the data set.
+
+Let's make a function that has as input the indices of test data, test_obs, and outputs the residuals of the first model.
+
+```{r}
+LOOCV_mod_1 <- function(test_obs){
+  test <- hot_dogs[test_obs,]
+  train <- hot_dogs[-test_obs,]
+  
+  # Model 1
+  sodium_mod_1 <- lm(sodium~calories, data = train)
+  pred_1 <- predict(sodium_mod_1, newdata=test)
+  test$sodium - pred_1 
+}
+```
+
+We use the function to find all testing errors
+
+```{r}
+# All LOOCV testing errors
+# We apply the function to every element of a vecto using sapply
+error_mod1 <- sapply(1:nrow(hot_dogs), LOOCV_mod_1)
+```
+
+We will make one more function for the second model.
+
+```{r}
+LOOCV_mod_2 <- function(test_obs){
+  test <- hot_dogs[test_obs,]
+  train <- hot_dogs[-test_obs,]
+  
+  # Model 2
+  sodium_mod_2 <- lm(sodium~calories + calories_sq, data = train)
+  pred_2 <- predict(sodium_mod_2, newdata=test)
+  err2 <- test$sodium - pred_2 
+}
+```
+
+We use the function to find all testing errors
+
+```{r}
+# All LOOCV testing errors
+# We apply the function to every element of a vecto using sapply
+error_mod2 <- sapply(1:nrow(hot_dogs), LOOCV_mod_2)
+```
+
+Let's calculate the MSE for each model and decide which performed better.
+
+```{r}
+MSE1 <- mean(error_mod1^2)
+MSE1
+MSE2 <- mean(error_mod2^2)
+MSE2
+MSE1 < MSE2
+```
+
+So, we would prefer to use the model with the additional term of squared calories, because it achieved a lower mean prediction error, MSE, for the testing data.
+
+## Accuracy of logistic regression models
+
+Lets use again the malaria data to predict if mice have malaria based on the number of sporozoites carried by the mosquito that bit the mice.
+
+```{r}
+malaria <- fosdata::malaria
+malaria_mod <- glm(malaria ~ sporozoite, 
+                   family = "binomial", 
+                   data = malaria)
+summary(malaria_mod)
+
+```
+
+The caret package can be installed by running install.packages('caret') in your console, and provides accuracy measures for classification models.
+
+```{r}
+library(caret)
+predictions <-  predict(malaria_mod)
+predictions <- as.factor(ifelse(predictions>=0.8,'1','0'))
+
+confusionMatrix(data=predictions, reference =as.factor(malaria$malaria) )
+```
+
+-   *Confusion Matrix*: is a contingency table that summarizes the true and predicted labels.
+
+-   *Accuracy*$=\frac{TruePositive + TrueNegative}{n_{test}}$: represents the proportion of total correctly classified cases out of all classification instances. The summary provides a confidence interval for the accuracy and the p-value of a one-sided test that helps us understand if the model is more accurate than a model with no information.
+
+-   *Cohen’s kappa,* $\kappa$ adjusts the accuracy by accounting for the possibility of a correct prediction by chance alone. This is very important for imbalanced datasets, ( not 50-50% split of the two groups). Classifiers can get hogh accuracy by just guessing the most frequent group of an imbalanced data set. $\kappa$ goes from 0 to 1 and the largest it is the stronger the agreement will be between the predictions and the true values
+
+Cohen’s $\kappa$ has some recommended thresholds for interpreting the classification strength different values, as shown below (Landis and Koch 1977).
+
+| $\kappa$ | Description    |
+|----------|----------------|
+| .81-1.00 | Almost perfect |
+| .61-.80  | Substantial    |
+| .41-60   | Moderate       |
+| .21-.40  | Fair           |
+| .00-.20  | Slight         |
+| \< .00   | Poor           |
+
+## k fold cross validation
+
+The caret package provides methods for LOOCV and k-fold validation.
+
+Let's use data on insurance customers and whether they terminated their plan (vent of churning) or not.
+
+Load the insurance_churn.csv
+
+```{r}
+insurance <- read.csv('insurance_churn.csv', stringsAsFactors = FALSE)
+# remove member id
+insurance <-insurance[,-1]
+
+colnames(insurance) <- c("loyaltyyears","vehiclescovered",
+                         "premiumplan","mobileappuser",
+                         "homeautobundle","autopay",
+                         "rateincrease", "churn")
+
+insurance<- data.frame(insurance)          
+
+
+insurance$premiumplan <- ifelse(insurance$premiumplan== 1,"y","n")
+
+insurance$premiumplan <- factor(insurance$premiumplan, 
+                                     levels = c("n","y"))
+
+insurance$rateincrease<-ifelse(insurance$rateincrease== 1,"y","n")
+insurance$rateincrease<-factor(insurance$rateincrease, levels = c("n","y"))
+
+```
+
+Lets create the partition of the data
+
+```{r}
+set.seed(1994)
+
+#Picks out 80% of the data randomly for training.
+index <- createDataPartition(insurance$churn, 
+                             p=.8, 
+                             list=FALSE, 
+                             times=1)
+
+#split data into tarining and testing set
+train_df <- insurance[index,]
+test_df <- insurance[-index,]
+
+# Re-label values of outcome variable for train_df
+train_df$churn[train_df$churn==1] <- "churn"
+train_df$churn[train_df$churn==0] <- "stay"
+
+# Re-label values of outcome variable for test_df
+test_df$churn[test_df$churn==1] <- "churn"
+test_df$churn[test_df$churn==0] <- "stay"
+
+test_df$churn<- factor(test_df$churn, levels = c("stay","churn"))
+train_df$churn<- factor(train_df$churn, levels = c("stay","churn"))
+```
+
+Now we’re ready to specify the type of training method we wish to apply, the number of folds, and that we wish to save all of our predictions.
+
+Let’s name this object containing these specifications as ctrlspecs.
+
+As the first argument in the trainControl function, specify the method by typing method="cv", where "cv" represents cross-validation.
+
+As the second argument, type number=10 to indicate that we want 10 folds (i.e., 10 resamples), which means we will specifically use 10-fold cross-validation.
+
+As the third argument, type savePredictions="all" to save all of the hold-out predictions for each of our resamples from the train_df data frame, where hold-out predictions refer to those cases that weren’t used in training each iteration of the model based on each fold of data but were used for validating the model trained at each fold.
+
+As the fourth argument, type classProbs=TRUE, as this tells the function to compute class probabilities (along with predicted values) for classification models in each resample.
+
+```{r}
+# Specify type of training method used and the number of folds
+
+ctrlspecs <- trainControl(method="cv", 
+                          number=10, 
+                          savePredictions="all",
+                          classProbs=TRUE)
+```
+
+We train the model
+
+```{r}
+# Set random seed for subsequent random selection and assignment operations
+set.seed(1994)
+
+# Specify logistic regression model to be estimated using training data
+# and k-fold cross-validation process
+churn_model <- train(churn~loyaltyyears+vehiclescovered , 
+                     data=train_df, 
+                     method="glm", 
+                     family='binomial', 
+                     trControl=ctrlspecs)
+
+# Print information about model
+
+summary(churn_model)
+print(churn_model)
+
+```
+
+We evaluate the model
+
+```{r}
+predictions <- predict(churn_model, newdata=test_df)
+confusionMatrix(data=predictions, test_df$churn)
+```
+
+Here we observe that the accuracy of the model is 0.85 but all churn have been predicted as stay.
+
+The model isn't very good. It assigns the most frequent group to the data.
+
+# Task 1
+
+## Apply 10 fold cross validation to get accuracy statistics for a logistic regression model that predicts the event of churning only using the loyaltyyears variable. Use the insurance data above.
+
+```{r}
+insurance <- read.csv("insurance_churn.csv")
+```
+
+```{r}
+#head(insurance) #loyalty_years
+
+#cross validation with 10 folds
+ctrlspecs <- trainControl(method="cv", 
+                          number=10, 
+                          savePredictions="all",
+                          classProbs=TRUE)
+```
+
+```{r}
+index <- createDataPartition(insurance$loyaltyyears, 
+                             p=.8, 
+                             list=FALSE, 
+                             times=1)
+#split data into tarining and testing set
+train_df <- insurance[index,]
+test_df <- insurance[-index,]
+
+#split data into tarining and testing set
+train_df <- insurance[index,]
+test_df <- insurance[-index,]
+
+# Re-label values of outcome variable for train_df
+train_df$churn[train_df$churn==1] <- "churn"
+train_df$churn[train_df$churn==0] <- "stay"
+
+# Re-label values of outcome variable for test_df
+test_df$churn[test_df$churn==1] <- "churn"
+test_df$churn[test_df$churn==0] <- "stay"
+
+test_df$churn<- factor(test_df$churn, levels = c("stay","churn"))
+train_df$churn<- factor(train_df$churn, levels = c("stay","churn"))
+```
+
+```{r}
+churn_model <- train(churn~loyaltyyears, 
+                     data=train_df, 
+                     method="glm", 
+                     family='binomial', 
+                     trControl=ctrlspecs)
+```
+
+```{r}
+summary(churn_model)
+print(churn_model)
+predictions <- predict(churn_model, newdata=test_df)
+confusionMatrix(data=predictions, test_df$churn)
+```
+
+## Is it better to use the only the loyaltyyears to predict churning?
+
+```{r}
+#no, using only loyalty years gives me a smaller accuracy measurement but its not much smaller than the last one i would say both are pretty similair when it comes to getting an accuracy score
+```

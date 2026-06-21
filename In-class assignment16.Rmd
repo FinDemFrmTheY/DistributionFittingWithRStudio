@@ -1,0 +1,212 @@
+---
+title: "In-class Assignment 16"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-19"
+author: STT 461
+---
+
+\newpage
+
+# The exact and Monte Carlo methods for Goodness of Fit tests.
+
+The $\chi^2$ methods of the previous lectures all approximate discrete variables with continuous (normal) variables.
+
+Exact and Monte Carlo methods are very general approaches to testing tabular data, and neither method requires assumptions of normality.
+
+## The exact method for Goodness of Fit test.
+
+Return to the data on age cohorts in soccer, introduced in last time.
+
+There were three relative age groups in each cohort year: old, middle, and young.
+
+Our null hypothesis is that each age group should be equally likely for an elite soccer player in a given cohort.
+
+Ho : $p_i = 1/3$ VS HA : at least on of the $p_i \neq 1/3$ for $i =1,2,3.$
+
+The data has $n = 1107$ boys, with 631, 321, and 155 in the old, middle, and young groups.
+
+-   Exact methods produce exact p-values by examining all possible ways the $n$ outcomes could fill the table.
+
+| Age | old | middle | young |
+|-----|-----|--------|-------|
+|     | 631 | 321    | 155   |
+
+-   The first step of an exact method is to compute the test statistic associated to the observed data, often $\chi^2$.
+
+```{r}
+obs_counts <- c(631, 321, 155)
+n <- sum(obs_counts)
+exp_counts <- n*c(1/3,1/3,1/3)
+
+x2_obs<- sum((obs_counts-exp_counts)^2/exp_counts)
+x2_obs
+```
+
+-   Then for each possible table, compute the test statistic $\chi^2 = \sum_1^k \frac{(X_i - E[X_i])^2}{E[X_i]}$ and the probability of that table occurring, assuming the null hypothesis.
+
+-   The p-value is the sum of the probabilities of the tables whose associated test statistics are as extreme or more extreme than the observed test statistic.
+
+-   This is implemented by the EMT package, which you can install by running install.packages('EMT') in your console.
+
+```{r}
+library(EMT)
+
+multinomial.test(c(10,20,5), prob = c(1/3,1/3,1/3))
+```
+
+-   This p-value is exact because (assuming the null hypothesis) it is exactly the probability of obtaining a test statistic as or more extreme than the one coming from the data.
+
+## The Monte Carlo method for Goodness of Fit test.
+
+-   Unfortunately, the number of ways to fill out a table grows exponentially with the number of cells in the table (or more precisely, exponentially in the degrees of freedom).
+
+In the example above is:
+
+```{r}
+choose(1109, 2 )
+```
+
+-   This makes exact methods unreasonably slow when n is large or the table has many cells.
+
+-   Monte Carlo methods present a compromise that avoids assumptions but stays computationally tractable.
+
+-   Rather than investigate every possible way to fill the table, we randomly create many tables according to the null hypothesis.
+
+We denote the observed counts in the $k$ cells by $X_1,..., X_k$ and $p_i$ is the probability that an observation will be in cell $i$. Then,
+
+$X_i \sim Bin(n,p_i)$ and for $p= (p_1,p_2,..,p_k)$ the k-dimensional rv $X = (X_1,..., X_k) \sim Multinom(n, p)$.
+
+We will use *rmultinom()* to create simulated tables of the soccer-age example.
+
+```{r}
+set.seed(10)
+
+sim_soccer_age <- rmultinom(10000, size = 1107, prob = c(1/3,1/3,1/3))
+
+sim_soccer_age[,1:10]
+```
+
+-   For each, the $\chi^2$ statistic is computed.
+
+```{r}
+
+#Note
+
+diff <- sim_soccer_age-exp_counts
+diff[,1]
+
+sim_soccer_age[,1]-exp_counts
+```
+
+```{r}
+x2_sim <- colSums((sim_soccer_age-exp_counts)^2/exp_counts)
+
+```
+
+-   The p-value is taken to be the proportion of generated tables that have a larger $\chi^2$ statistic than the observed data.
+
+```{r}
+mean(x2_sim >= x2_obs)
+```
+
+-   Notice: Though we compute the $\chi^2$ statistic for the observed and simulated tables, we do not rely on assumptions about its distribution – it may not have a $\chi^2$ distribution at all.
+
+-   We can to the Monte Carlo test also by using the *chiseq.test()* function and setting the parameter *simulate.p.value=TRUE*.
+
+```{r}
+chisq.test(obs_counts,
+           p = c(1/3,1/3,1/3),
+           simulate.p.value= TRUE )
+```
+
+The pvalue was reported as 1/2001, because R always includes the actual data set in addition to the 2000 simulated values. This is a common technique that makes a relatively small absolute difference in estimates.
+
+# Tasks
+
+## Task 1
+
+Benford’s Law is used in forensic accounting to detect falsified or manufactured data. When data, such as financial or economic data, occurs over several orders of magnitude, the first digits of the values follow the distribution
+
+P(first digit is d)=log10(1+1/d)
+
+```{r}
+d <- 1:9
+
+benford_dist <- log10(1 + 1 / (1:9))
+
+round(benford_dist, 2)
+
+```
+
+The data fosdata::rio_instagram has the number of Instagram followers for gold medal winners at the 2016 Olympics.
+
+First, we extract the first digits of each athlete’s number of followers:
+
+```{r}
+library(tidyverse)
+rio <- fosdata::rio_instagram %>%
+mutate(first_digit = stringr::str_extract(n_follower, "[0-9]")) %>%
+filter(!is.na(first_digit))
+
+```
+
+Then we visually compare the counts of observed first digits (as bars) to the expected counts from Benford’s Law (red dots):
+
+```{r}
+rio %>% ggplot(aes(x = first_digit)) +
+geom_bar() +
+geom_point(
+data = data.frame(x = 1:9, y = benford_dist * nrow(rio)),
+aes(x, y), color = "red", size = 5
+)
+```
+
+### Perform the exact goodness of fit test to test if the *first_digit* data are consistent with Benford's distribution.
+
+```{r}
+#multinomial.test(obs_count, prob = benford_dist)
+#obs <- table(rio$)
+obs_count <- c(51, 22, 28, 13, 8, 12, 12, 6)
+```
+
+### Perform the Monte carlo goodness of fit test to test if the *first_digit* data are consistent with Benford's distribution using the chisq.test() function.
+
+```{r}
+newval <- chisq.test(benford_dist)
+newval
+```
+
+## Task 2
+
+The data set fosdata::bechdel has information on budget and earnings for many popular movies.
+
+### Is the budget data consistent with Benford’s Law? Create a abar plot as in task 1 and perform the Monte carlo goodness of fit test without using the chisq.test function.
+
+```{r}
+movies <- fosdata::bechdel 
+
+budget <- movies %>%
+mutate(first_digit = stringr::str_extract(budget, "[0-9]")) %>%
+filter(!is.na(first_digit))
+
+
+```
+
+### Is the intgross data consistent with Benford’s Law? Create a bar plot as in task 1 and perform the Monte carlo goodness of fit test without using the chisq.test function.
+
+```{r}
+budget %>% ggplot(aes(x = first_digit)) +
+geom_bar() +
+geom_point(
+data = data.frame(x = 1:9, y = benford_dist * nrow(budget)),
+aes(x, y), color = "red", size = 5
+)
+
+#multinomial.test(1:9, prob = benford_dist)
+```

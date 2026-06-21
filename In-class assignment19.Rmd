@@ -1,0 +1,326 @@
+---
+title: "In-class Assignment 19"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-4"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Hypothesis testing on the linear relationship of two numerical variables
+
+## Last time
+
+Sample correlation coefficient - measure of strength of a linear
+relationship:
+
+$r = \frac{1}{n-1}\sum_{i=1}^n(\frac{x_i - \bar{x}}{s_x})(\frac{y_i - \bar{y}}{s_y})$
+
+Regression coefficients:
+
+-   $\hat{\beta}_1 = r\frac{s_y}{s_x}$
+
+-   $\hat{\beta_0} = \bar{y} - \hat{\beta}_1\bar{x}$
+
+Also, exploring the different datasets we observed that computing $r$
+and visualizing the scatterplot of the X,Y variables of our model is
+necessary, since we can get the same $\bar{x}, \bar{y}, s_x,s_y$ and
+same regression line from data that reflect different patterns and have
+r close to 0.
+
+```{r, message= FALSE}
+library(tidyverse)
+datasaurus <- datasauRus::datasaurus_dozen
+
+
+datasaurus %>%
+group_by(dataset) %>%
+summarize(r = cor(x, y, use = "complete.obs"),
+          xbar = mean(x),
+          ybar = mean(y),
+          sx = sd(x),
+          sy = sd(y))
+
+
+```
+
+```{r}
+
+datasaurus %>%
+filter(dataset == 'high_lines') %>%
+as.data.frame()%>%
+ggplot(aes(x = x, y = y)) +
+geom_point() 
+
+
+datasaurus %>%
+filter(dataset == 'dots') %>%
+as.data.frame()%>%
+ggplot(aes(x = x, y = y)) +
+geom_point() 
+
+datasaurus %>%
+filter(dataset == 'dino') %>%
+as.data.frame()%>%
+ggplot(aes(x = x, y = y)) +
+geom_point() 
+```
+
+## Simple Linear regression Assumptions
+
+Up until this point, we have not assumed anything about the nature of
+the data $(x_1, y_1), ... ,(x_n, y_n)$.
+
+However, in order to quantify the uncertainty in our estimates for the
+slope and intercept of the least squares regression line, as well as to
+perform inference in other ways, we will need to make some additional
+assumptions.
+
+*Assumptions*
+
+In a simple linear regression model, there are two random variables $X$
+and $Y$ and two values $\beta_0$ and $\beta_1$ such that the following
+hold.
+
+1.  Given that $X= x$, assume $Y=\beta_0+\beta_1x+\epsilon$ where
+    $\epsilon$ is a random variable.
+
+2.  The random variable $\epsilon$ is a normal rv with mean 0 and
+    standard deviation $\sigma$.
+
+3.  The mean and standard deviation of $\epsilon$ do not depend on x.
+
+4.  $\epsilon$ is independent across observations.
+
+Names for $\beta_0$ and $\beta_1$ include parameters, constants, and the
+true values of the intercept and slope. The notation $\hat{\beta}_0$ and
+$\hat{\beta}_1$ refers to estimates of the true intercept and slope.
+
+we will focus on five common problems that can occur with linear models:
+
+-   The relationship between the explanatory and response variables is
+    not linear.
+-   The variance of $\epsilon$ is not constant across the x values.
+-   $\epsilon$ is not normally distributed.
+-   There are outliers that adversely affect the model.
+-   $\epsilon$ is not independent across observations.
+
+The most straightforward way to assess problems with a model is by
+visual inspection of the residuals, which can be done with
+*plot(model_name)*
+
+```{r}
+penguins <- palmerpenguins::penguins
+chinstrap <- filter(palmerpenguins::penguins, species == "Chinstrap")
+chinstrap_model <- lm(body_mass_g ~ flipper_length_mm, data = chinstrap)
+summary(chinstrap_model)
+plot(chinstrap_model)
+```
+
+*Residuals vs Fitted plot*: - Shows the residuals versus the fitted
+values $\hat{y}_i$. - Since the aim is to minimize SSE, ideal residuals
+are spread uniformly across the horizontal line located at zero. -
+U-shape is evidence of a lurking/confounding variable that we have not
+taken into account or it could be that our model should include a
+quadratic term.
+
+*QQ-plot*
+
+-   is a normal qq plot of the residuals. Ideally, the points would fall
+    more or less along the diagonal dotted line shown in the plot. We
+    check the normality assumption with this plot.
+
+*Scale Location plot*
+
+-   shows standardized residuals versus the fitted values
+-   the visual height of the dots should be equal on average when the
+    variance of the errors is constant, which is a crucial assumption
+    for inference.
+
+*Residual vs leverage plot*
+
+-   is an analysis of outliers and leverage.
+-   Outliers are points that fit the model worse than the rest of the
+    data.
+-   Outliers with x-coordinates in the middle of the data tend to have
+    less of an impact on the final model than outliers toward the edge
+    of the x-coordinates.
+-   Data that falls outside the red dashed lines are high-leverage
+    outliers, meaning that they (may) have a large effect on the final
+    model.
+
+The linear model for the chinstrap penguin data is a good fit, satisfies
+the assumptions of regression, and does not have high leverage outliers.
+
+## Examples
+
+*Violation of Linearity* As part of a study to map developmental skull
+geometry, Li et al. recorded the age and skull circumference of 56 young
+children. The data is in the skull_geometry data set in the fosdata
+package. The correlation between age and skull circumference is 0.8,
+suggesting a strong relationship, but is it linear?
+
+```{r}
+skull_geometry <- fosdata::skull_geometry
+ggplot(skull_geometry, aes(x = age_mos, y = circumference_cm)) +
+geom_point() +
+geom_smooth(method = "lm") +
+labs(
+title = "Age vs. skull circumference in young children",
+subtitle = "The linear model is a poor fit"
+)
+
+skull_model <- lm(circumference_cm ~ age_mos, data = skull_geometry)
+plot(skull_model, which = 1)
+# which=1 selects the first of the four plots for display
+
+```
+
+A curve would be a better fit for this data.
+
+*Violation of constant variance of* $\epsilon$
+
+A key assumption for inference with linear models is that the residuals
+have constant variance. This is called homoscedasticity. Its failure is
+called heteroscedasticity, and this is one of the most common problems
+with linear regression.
+
+Heteroscedastic residuals display changing variance across the fitted
+values, often with variance increasing from left to right as the size of
+the response increases. Check the plots in the section 20 in D2L.
+
+Consider the leg_strength data set in the fosdata package. Loss of leg
+strength is a predictor of falls in elderly adults, but measuring leg
+strength requires expensive laboratory equipment.
+
+Researchers built a simple setup using a Nintendo Wii Balance Board and
+compared measurements using the Wii to measurements using the laboratory
+stationary isometric muscle apparatus (SID).
+
+```{r}
+leg_strength <- fosdata::leg_strength
+leg_strength %>%
+ggplot(aes(x = mean_wii, y = mean_sid)) +
+geom_point() +
+geom_smooth(method = "lm", se = FALSE) +
+labs(
+x = "SID", y = "WII",
+title = "Mean leg strength as measured by WII Balance Board vs SID"
+)
+
+wii_model <- lm(mean_sid ~ mean_wii, data = leg_strength)
+plot(wii_model, which = c(1,3))
+```
+
+*Violation of Normality of residuals* The barnacles data set in the
+fosdata package describes the number of barnacles found on coral reefs.
+We model the density of barnacles (the number of barnacles per square
+meter) on the percentage of coral cover on the reef.
+
+```{r}
+barnacles <- fosdata::barnacles
+ggplot(barnacles, aes(x = coral_cover, y = barnacle_density)) +
+geom_point() +
+geom_smooth(method = "lm")
+
+barn_mod <- lm(barnacle_density ~ coral_cover, data = barnacles)
+plot(barn_mod, which = 1:2)
+```
+
+The errors appeared to be right skewed indicating the violation of the
+normality assumption.
+
+*Outliers*
+
+Outliers can pull the regression line toward themselves. The regression
+line always goes through the center of mass of the data, the point (x, ¯
+y¯). If the outlier’s x-coordinate is far from the other x-coordinates
+in the data, then a small pivot of the line about the center of mass
+will make a large difference to the residual for the outlier. Because
+the outlier contributes the largest residual, it can have an outsized
+effect on the slope of the line. This phenomenon is called leverage.
+
+The pulitzer data set contains data on the circulation of fifty major
+U.S. newspapers along with counts of the number of Pulitzer prizes won
+by each. Do Pulitzer prizes help newspapers maintain circulation?
+
+We plot the number of Pulitzer prizes won as the explanatory variable,
+and the percent change in circulation from 2004 to 2013 as the response.
+
+The pulitzer data is available in the fivethirtyeight package.
+
+```{r}
+pulitzer <- fivethirtyeight::pulitzer
+pulitzer <- rename(pulitzer, pulitzers = num_finals2004_2014)
+ggplot(pulitzer, aes(x = pulitzers, y = pctchg_circ)) +
+geom_point() +
+geom_smooth(method = "lm")
+
+pulitzer_full_model <- lm(pctchg_circ ~ pulitzers, data = pulitzer)
+plot(pulitzer_full_model, which = 5)
+
+```
+
+3 and 5 are leverage points
+
+```{r}
+pulitzer %>%
+filter(newspaper != "New York Times") %>%
+ggplot(aes(x = pulitzers, y = pctchg_circ)) +
+geom_point() +
+geom_smooth(method = "lm")
+```
+
+# Tasks
+
+## Task 1
+
+Consider the data set Anscombe, which is in the carData package. (Note:
+do not use the data set anscombe, which is preloaded in R.) The data
+contains, for each U.S. state, the per capita education expenditures
+(education) and the number of youth per 1000 people(young).
+
+### Install the carData package by running in your console install.packages('carData')
+
+```{r}
+#done
+library(carData)
+ans <- carData::Anscombe
+```
+
+### )Would you expect number of youth and per capita education expenditures to be correlated? Why or why not?
+
+```{r}
+#i would expect to see some correlation maybe not a lot because i know adults want to give their children the best so maybe increase in students = increase in per capita education expenditures
+```
+
+### What is the correlation coefficient between number of youth and per capita education expenditures?
+
+```{r}
+head(ans)
+cor(ans$young, ans$education)
+```
+
+### Model expenditures as a function of number of youth. Interpret the slope of the regression line. Is it significant?
+
+```{r}
+ans_model <- lm(education ~ young, data = ans)
+summary(ans_model)
+#yes because the P value for my slope is under .05 then yes the slope of my regression line if significant
+plot(ans_model)
+```
+
+### Examine your data and residuals carefully. Model the data minus the one outlier, and re-interpret your conclusions in light of this.
+
+```{r}
+
+```

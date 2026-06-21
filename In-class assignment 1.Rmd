@@ -1,0 +1,422 @@
+---
+title: "In-class assignment 1 - Submit by 11:59pm 01-08-2024 in D2L"
+author: "STT461"
+date: "2024-01-08"
+output: pdf_document
+editor_options: 
+  chunk_output_type: inline
+---
+
+## Rmarkdown
+
+RStudio has included a method for making higher quality documents from a combination of R code and some basic markdown formatting, which is called R Markdown. 
+
+Writing your homework in R Markdown will allow you to have reproducible results. It is much more efficient than creating plots in R and copy/pasting into Word or some other document. For professionals, R Markdown is an excellent way to produce reports and other finished documents that contain reproducible research.
+
+## How to write in Rmarkdown?
+
+For a quick guide visit this  [cheatsheet](https://d2l.msu.edu/content/enforced/1852826-SS24-STT-461-001-224215146-EL-32-798/Cheatsheets/rmarkdown-cheatsheet.pdf) 
+
+### Task: In one or two sentences describe a research question that you would like to answer. This can be scientific, it can be based on your hobbies, the answer can imporve your everyday life or it can even affect the whole society. The most important thing it is to choose a question that reflects your interests.
+
+a research question i would like to answer is do gamers, PC and console, havehave worse posture
+
+## Arithmetic 
+
+We begin by showing how R can be used as a calculator. Here is a table of commonly used arithmetic operators
+
+
+Operator | Description | Example|
+------------- | -------------|------------|
++ | addition | 1 + 1 |
+- | subtraction | 4 - 3|
+$*$ | multiplication | 3*7|
+/ | division | 8 / 3 |
+^ | exponentiation | 2^3|
+
+
+
+This is a code chunk
+
+```{r}
+1+1
+```
+
+```{r}
+2*3
+```
+
+```{r}
+8/4
+```
+
+```{r}
+2^2
+```
+
+
+```{r}
+pi
+```
+
+```{r}
+exp(1)
+```
+
+## R is a functional programming language. 
+
+If you don’t know what that means, that’s OK, but as you might guess from the name, functions play a large role in R. We will see many, many functions. Every time you see a new function, think about the following four questions:
+
+1. What type of input does the function accept?
+2. What does the function do?
+3. What does the function return as output?
+4. What are some typical examples of how to use the function?
+
+In this section, we focus on functions that do things that you are likely already familiar with from your previous math courses.
+
+We can learn about a function either by searching in the Help tab or by typing ?function name. The description will show up in the tab help.
+It will include the purpose of the function, how to use the function, the value/output of the function and an example.
+
+Type ?log and run the command.
+
+Calculate the $log_2(8)$
+```{r}
+log(8, base=2)
+```
+
+## Variable assignment 
+
+You can’t get very far without storing results of your computations to variables! The way to do so is with the arrow <-.
+
+Typing Alt + - is the keyboard shortcut for <-.
+
+```{r}
+height <- 62 # in inches
+height <- height + 2 
+height <- 3 * height
+height 
+```
+
+If you want to see what value is stored in a variable, you can
+
+1. type the variable name
+2. look in the environment box in the upper right-hand corner of RStudio.
+3. Use the str command. This command gives other useful information about the variable, in addition to its value.
+
+```{r}
+str(height)
+```
+
+## Vectors
+
+Data often takes the form of multiple values of the same type. In R, multiple values are stored in a data type called a vector. R is designed to work with vectors quickly and easily.
+
+There are many ways to create vectors. Perhaps the easiest is the *c* function:
+
+The *c* function combines the values given to it into a vector. In this case, the vector is the list of the first 5 prime numbers. We can store vectors in variables just like we did with numbers:
+
+```{r}
+primes <- c(2, 3, 5, 7, 11)
+primes
+```
+
+Other ways *:*, *seq* and *rep*.
+
+```{r}
+1:10
+```
+
+```{r}
+seq(from = 1, to = 11, by = 2)
+
+```
+
+
+The *rep* function is a more flexible way of creating vectors. It has a required argument x, which is a vector of values that are to be repeated (could be a single value as well). It has optional arguments *times*, *length.out* and *each*. 
+
+```{r}
+rep(c(2, 3), times = 2)
+rep(c(2, 3), times = c(2, 2))
+rep(c(2, 3), times = c(2, 3))
+```
+
+```{r}
+rep(c(2, 3), length.out = 6)
+rep(c("Bryan", "Darrin"), each = 2)
+```
+
+Once you have created a vector, you may also want to do arithmetic or other operations on it. Most of the operations in R work “as expected” with vectors. 
+```{r}
+#Square root of primes
+primes^(1/2)
+
+#logarithm of primes
+log(primes)
+
+#summations of elements primes
+sum(primes)
+
+#summations of elements primes
+max(primes)
+
+```
+
+## Our first plot
+
+The plot command creates graphic images from data.  In its most basic application, give plot vectors of x- and y-coordinates, and it will produce a graphic with a point shown for each (x, y) pair.
+
+```{r}
+x <- -10:10
+y <- x^2 
+plot(x, y)
+```
+
+
+## Indexing
+
+To examine or use a single element in a vector, you need to supply its index. primes[1] is the first element in the vector of primes, primes[2] is the second, and so on.
+
+```{r}
+primes[1]
+primes[2]
+primes[1:3]
+primes[c(TRUE, FALSE, TRUE, FALSE, TRUE)]
+```
+
+You can also remove an entry from a vector
+
+```{r}
+primes[-1]
+
+```
+
+Choose an entry based on a condition
+
+```{r}
+#which of the primes are greater than 6?
+
+primes > 6
+```
+
+```{r}
+#which of the primes are greater than 6?
+
+primes[primes > 6]
+```
+
+In R (and most modern programming languages), there are some fundamental comparison operators:
+
+- $==$ equal to
+- $!=$ not equal to
+- $>$ greater than
+- $<$ less than
+- $>=$ greater than or equal to
+- $<=$ less than or equal to
+
+Another important operator is the *%in%*, which is TRUE if a value is in a vector.
+
+For example:
+
+```{r}
+4 %in% primes
+```
+
+```{r}
+odds <- seq(from = 1, to = 11, by = 2) 
+
+primes[primes %in% odds]
+
+#OR
+
+which(primes %in% odds)
+
+primes[which(primes %in% odds)]
+```
+
+
+## In-class practice
+
+### Task 1 
+
+Let x <- c(1,2,3) and y <- c(6,5,4). Predict what will happen when the following pieces of code are run. Check your answer.
+
+x * 2
+x * y
+x[1] * y[2]
+
+Type your prediction here:
+1: 2,4,6
+2: 6, 10, 12
+3: 5
+
+Create a code chunck and run the above code to check your answers.
+```{r}
+y <- c(6,5,4)
+x <- c(1,2,3)
+
+x * 2
+x * y
+x[1] * y[2]
+```
+
+### Task 2 
+
+Let x <- c(1,2,3) and y <- c(6,5,4). What is the value of x after each one  of the following commands? (Assume that each part starts with the values of x and y given above.)
+
+1. x + x
+2. x <- x + x
+3. y <- x + x
+4. x <- x + 1
+
+Type your prediction here:
+  
+1. 2, 4, 6
+2. 2, 4, 6
+3. 4, 8, 12
+4. 3, 5, 7
+
+Create a code chunk and run the above code to check your answers.
+```{r}
+x <- c(1,2,3) 
+y <- c(6,5,4)
+ x + x
+ x <- x + x
+ x
+ y <- x + x
+ y
+ x <- x + 1
+ x
+```
+
+
+### Task 3
+
+Determine the values of the vector vec after each of the following commands is run.
+
+1. vec <- 1:10
+2. vec <- 1:10 * 2
+3. vec <- 1:10^2
+4. vec <- 1:10 + 1
+5. vec <- 1:(10 * 2)
+6. vec <- rep(c(1,1,2), times = 2)
+7. vec <- seq(from = 0, to = 10, length.out = 5)
+
+Type your prediction here:
+  
+1. 1,2,3...10
+2. 2,4,6...20
+3. 1,4,9...100
+4. 2,3,4...11
+5. 1,2,3...20
+6. 1,1,2,1,1,2,3,4...10
+7. .5, 1, 1.5,... 10
+
+Create a code chunk and run the above code to check your answers.
+```{r}
+ vec <- 1:10
+vec
+ vec <- 1:10 * 2
+ vec
+ vec <- 1:10^2
+ vec
+ vec<- 1:10 + 1
+ vec
+ vec<- 1:(10 * 2)
+ vec
+ vec<- rep(c(1,1,2), times = 2)
+ vec
+ vec<- seq(from = 0, to = 10, length.out = 5)
+ vec
+```
+
+
+
+### Task 4
+
+In this exercise, you will graph the function $f(p)=p(1-p)$ for $p \in [0,1]$.
+
+Use seq to create a vector $p$ of numbers from 0 to 1 spaced by 0.2.
+```{r}
+# Create a vector 'p' from 0 to 1 spaced by 0.2
+p <- seq(0, 1, by = 0.2)
+
+# Print the result
+print(p)
+```
+
+Use plot to plot p in the x coordinate and p(1-p) in the y coordinate. Read the help 	page for plot and experiment with the type argument to find a good choice for this 	graph.
+```{r}
+# Generate a sequence of values for p
+p_vals <- seq(0, 1, by = 0.2)
+
+# Calculate corresponding values for y
+y_vals <- p_vals * (1 - p_vals)
+
+# Create the plot
+plot(p_vals, y_vals, type="l", col="blue", lwd=2,
+     main="Plot of x = p vs y = p(1-p)", xlab="p", ylab="p(1-p)") #THIS WHOLE LINE IS FOR THE TITLES
+
+#XLAB=XTITLE YLAB=YTITLE MAIN=GRAPH TITLE
+#PLOT(X, Y, TYPE OF LINES, LINE COLOR, LINE WIDTH, MAIN=, XLAB=, YLAB=)
+```
+
+Repeat, but with creating a vector p of numbers from 0 to 1 spaced by 0.01.
+```{r}
+p_vals <- seq(0, 1, by = 0.2) #creating the X values where range is 0-1 with increases of .2
+
+y_vals <- p_vals * (1 - p_vals) #creating math equation for y value output
+
+plot(p_vals, y_vals, type="l", col="blue", lwd=2,
+     main="Plot of x = p vs y = p(1-p)", xlab="p", ylab="p(1-p)") #THIS WHOLE LINE IS FOR THE TITLES
+```
+
+
+
+### Task 5
+
+Use R to calculate the sum of the squares of all numbers from 1 to 100: $ 1^2 + 2^2 + \dots + 99^2 +100^2 $.
+```{r}
+squares <- (1:100)^2 #Generate a sequence of numbers from 1 to 100 and square each number
+
+result <- sum(squares) #Calculate the sum of the squared numbers
+
+print(result) #Print the result
+```
+
+### Task 6
+
+Let x be the vector obtained by running the R command 
+
+x <- seq(from = 10, to = 30, by = 2).
+```{r}
+x <- seq(from = 10, to = 30, by = 2)
+```
+
+1. What is the length of x? (By length, we mean the number of elements in the vector. This can be obtained using the str function or the length function.)
+2. What is x[2]?
+3. What is x[1:5]?
+4. What is x[1:3*2]?
+5. What is x[1:(3*2)]?
+6. What is x > 25?
+7. What is x[x > 25]?
+8. What is x[-1]?
+```{r}
+x1 <-str(x) #what is the length of x?
+x1
+x2<-x[2] #what is the value x[2?]
+x2
+x3<-  x[1:5] #what are the first 5 values?
+x3
+x4<-  x[1:3*2] #what are the first 3 values with multiples of 2
+x4
+x5<-  x[1:(3*2)] #What are the first 6 values?
+x5
+x6<-  x > 25 #True or false greater than 25?
+x6
+x7<-  x[x > 25] #which values are greater than 25?
+x7
+x8<- x[-1] #list with the first entry removed
+x8
+```
+
+

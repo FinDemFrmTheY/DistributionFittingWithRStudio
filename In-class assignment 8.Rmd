@@ -1,0 +1,245 @@
+---
+title: "In-class Assignment 8"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-01-29"
+author: STT 461
+---
+
+\newpage
+
+# Class Examples
+
+To use the parametric $(1-\alpha)\%$ confidence interval (CI)
+
+$$ ( \bar{X} - t_{a/2}S/\sqrt{n}, \bar{X} + t_{a/2}S/\sqrt{n})$$ we need:
+
+1.  The population is normal, or the sample size is large enough for the central limit theorem to reasonably apply.
+
+2.  The sample values are independent.
+
+We are going to use the package ggplot2 to visualize numerical data and check the normality assumptions needed for confidence intervals.
+
+In your console:
+
+1.  Check if you have ggplot2 by trying to load ggplot2. You can do that by running
+
+library(ggplot2)
+
+2.  If you do not have ggplot2 then *in your console* run:
+
+install.packages("ggplot2")
+
+The data set *brake* investigates the time of reaction for people your and older than 65 years old, since the unwanted accelaration of the car. The time of reaction is recorded in the variable *latency_p1*.
+
+Lets load and create a data set for people older than 65 years old. How many observations are there? Can we use the central limit theorem to talk about the distribution of $\bar{X}$ ?
+
+## Is there a large enough sample ?
+
+We have 40 observations, which might be enough if the population data are not following a skewed distribution as the exponential.
+
+Let explore the shape of the sample data, since we do not have access to the population data.
+
+```{r}
+remotes::install_github("speegled/fosdata")
+```
+
+```{r}
+brake <- fosdata::brake 
+
+brake_old <- brake[brake$age_group == "Old",]
+# Number of obseervations
+dim(brake_old)[1]
+```
+
+## Plotting a histogram with *ggplot2*
+
+```{r, message =FALSE}
+
+library(ggplot2)
+
+p1 <- ggplot(brake_old, aes(x = latency_p1)) + geom_histogram() 
+
+p1 <- p1 + scale_x_continuous(limits = c(250, 1400))
+
+p1
+```
+
+## Boxplots with *ggplot2*
+
+```{r}
+# vertical boxplot
+b1 <- ggplot(brake_old, aes(x = "", y = latency_p1)) + geom_boxplot() 
+b1 
+
+# horizontal boxplot
+b2 <- b1 + coord_flip()
+b2
+```
+
+## Plotting QQ-plots with *ggplot2*
+
+The U shape in qq plots are indication of skweness in the data.
+
+```{r}
+qq <- ggplot(brake_old, aes(sample = latency_p1)) + geom_qq() + geom_qq_line()
+
+qq
+```
+
+## The parametric CI for a mean
+
+```{r}
+parametric_ci <- t.test(brake_old$latency_p1, conf.level = 0.9)$conf.int
+print(parametric_ci)
+```
+
+## The bootstrap 90% CI for a mean
+
+```{r}
+set.seed(1)
+Xbar <- replicate(10000, {
+  # simulated sample
+  brake_samp <- sample(brake_old$latency_p1, replace = TRUE)
+  # simulated mean
+  mean(brake_samp)
+})
+
+# A 90% bootstrap  CI
+
+boot_ci <- quantile(Xbar, c(0.05,0.95))
+boot_ci
+```
+
+```{r}
+parametric_ci -boot_ci
+```
+
+The right skewness of the sample data makes the bootstrap bounds to be skewed to the right.
+
+## The bootstrap 90% CI for another statistic- the 10% trimmed mean.
+
+The 10% trimmed mean is the mean of the data after removing 10% of the smallest and 10% of the largest data values. It is more robust to outliers than the sample mean of all data.
+
+```{r}
+set.seed(1)
+Xbar <- replicate(10000, {
+  # simulated sample
+  brake_samp <- sample(brake_old$latency_p1, replace = TRUE)
+  # simulated mean
+  mean(brake_samp, trim = 0.1)
+})
+
+# A 90% bootstrap  CI
+
+boot_ci <- quantile(Xbar, c(0.05,0.95))
+boot_ci
+```
+
+# Tasks
+
+## Task 1
+
+Consider the weight_estimate data from the *fosdata* package. The data collected during the following experiment. Participants of various ages watched actors pick up an object and estimated the weigh of 100 gram, 200 gram, 300 gram and 400 gram objects.
+
+### 1(a) Create a subset of the weight_estimate data that only includes observations of adults, by using the variable *age*.How many observation are there?
+
+```{r}
+weight <- fosdata::weight_estimate
+weight
+
+```
+
+```{r}
+#brake_old <- brake[brake$age_group == "Old",]
+oldweight <- weight[weight$age == 'adult',]
+
+# Number of obseervations
+dim(oldweight)[1]
+```
+
+### 1(b) Using ggplot2, plot the histogram, boxplot and qq plot of the data. Comment on the symmetry or skewness of the sample data.
+
+```{r}
+#p1 <- ggplot(brake_old, aes(x = latency_p1)) + geom_histogram() 
+#p1 <- p1 + scale_x_continuous(limits = c(250, 1400))
+#p1
+
+histo <- ggplot(oldweight, aes(x=mean400)) + geom_histogram()
+histo
+```
+
+```{r}
+# vertical boxplot
+b1 <- ggplot(oldweight, aes(x = mean400)) + geom_boxplot() 
+b1 
+```
+
+```{r}
+qq <- ggplot(oldweight, aes(sample = mean400)) + geom_qq() + geom_qq_line()
+qq
+```
+
+### 1(c) Construct a bootstrap 95% confidence interval for the true mean weight that adults estimate for the 400 gram object.
+
+```{r}
+set.seed(1)
+Xbar <- replicate(10000, {
+  # simulated sample
+  brake_samp <- sample(brake_old$latency_p1, replace = TRUE)
+  # simulated mean
+  mean(brake_samp)
+})
+
+# A 90% bootstrap  CI
+
+boot_ci <- quantile(oldweight$mean400, c(0.025,0.975))
+boot_ci
+```
+
+## Task 2
+
+Consider the *masks* data from the fosdata package.Thirty-seven patients with confirmed influenza were given nasal swabs and the viral load was computed in the variable nasal_swab. Our goal is to use this data to make a 95% confidence interval for the mean viral load in influenza patients.
+
+### 2(a) Is it appropriate to use the t statistic and t.test to makea 95% confidence interval? Explain.
+
+```{r}
+masks <- fosdata::masks
+masks
+#Im unsure how to determine wether or not a t test would be appropriate
+```
+
+### 2(b) Create a bootstrap 95% confidence interval for the true mean viral load for influenza patients.
+
+```{r}
+
+# A 95% bootstrap  CI
+boot_ci <- quantile(masks$nasal_swab, c(0.025,0.975))
+boot_ci
+```
+
+## Task 3
+
+Consider the brake data from the fosdata package.Construct a bootstrap 95% confidence interval for the median of the latency_p1 variable for older drivers.
+
+```{r}
+brakes <- fosdata::brake
+# Assuming 'my_data' is your data frame
+header_names <- names(brakes)
+
+# Print out the column names
+print(header_names)
+```
+
+![](images/clipboard-1362719507.png)
+
+```{r}
+# A 90% bootstrap  CI
+boot_ci <- quantile(brakes$latency_p1, c(0.025,0.975))
+boot_ci
+```

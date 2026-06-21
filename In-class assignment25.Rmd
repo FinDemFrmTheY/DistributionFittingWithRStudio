@@ -1,0 +1,233 @@
+---
+title: "In-class Assignment 25"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+---
+
+\newpage
+
+# Linear regression models with numerical and categorical predictors and their interactions
+
+## Linear regression models with numerical and categorical predictors
+
+Researchers (Daniel, 1999) interested in answering if smoking can affect the weight of a baby at birth. They collected the birth_data set, on a random sample of n = 32 births. Specifically they recorded the weigh of the baby, if the mom was a smoker (Smoke = 1) or not, and the time between conception and birth (Gest).
+
+We explored the model that predicts the weight of born babies obly my the Smoke variable and based on the F test we concluded that smoking is not a significant predictor of the weight of newborns.
+
+This model can be written as:
+
+$$y_j = \beta_0 + \beta_1*x_{1j}+ \epsilon_j$$ where $x_{1j}= 1$ if the jth mom was a smoker and 0 otherwise.
+
+```{r, message=FALSE}
+library(ggplot2)
+library(tidyverse)
+birth_data <- readRDS('birth_data.rds')
+birth_data$Smoke <- factor(birth_data$Smoke, levels = c(0,1))
+model_weight1 <- lm(Wgt~ Smoke, data=birth_data)
+summary(model_weight1)
+anova(model_weight1)
+```
+
+We observe though that if we add in the model the variable Gest, which is the period from conception to birth, both variables are significant for the prediction of the weight of babies, with significance level $\alpha=0.05$.
+
+```{r}
+model_weight2 <- lm(Wgt~ Smoke + Gest, data=birth_data)
+summary(model_weight2)
+anova(model_weight2)
+```
+
+The second model can be written as:
+
+$$y_j = \beta_0 + \beta_1*x_{1j}+\beta_2*x_{2j}+\epsilon_j$$ where $x_{1j}= 1$ if the jth mom was a smoker and 0 otherwise and $x_{2j}$ is a numerical variable which measures the time from conception to birth for the jth case.
+
+This is one equation that describes two models.
+
+If a mom is a smoker, then $x_{1j}= 1$ and we use the equation $weight = -2389.573-244.544*1+ 143.100*Gest$
+
+If a mom is NOT a smoker, then $x_{1j}= 0$ and we use the equation $weight = -2389.573+ 143.100*Gest$
+
+The two equations have the same slope and are parallel.
+
+```{r}
+ggplot(birth_data, aes(x = Gest, y = Wgt,color = Smoke)) +
+  geom_point()
+
+ggplot(birth_data, aes(x = Gest, y = Wgt,color = Smoke)) +
+  geom_point()+
+  geom_smooth(method=lm, se=FALSE, fullrange=TRUE)
+```
+
+To test if the second model is better than the first model, in other words to test if H_0:$\beta_2=0$ vs H_a:$\beta_2 \neq 0$, we can use an F test where:
+
+$$F-statistic = \frac{{SSR_{H0}-SSR_{Ha}}/(df_1)}{SSR_{Ha}/df_2}$$
+
+Where:
+
+-   $SSR_{H0}$ is the sum of residuals sqaured of the model of the H0
+
+-   $SSR_{Ha}$ is the sum of residuals sqaured of the model of the Ha
+
+-   $df_1=$ (the number of coefficients of the model of Ha) - (the number of coefficients of the model of H0)
+
+-   $df_2=$ N - the number of coefficients of the model of Ha, where N is the sample size
+
+The above test statistic can be used to compare any pair of models and do variable selection.
+
+In the birth_data example, we can calculate the F-statistic and find the p-value as follows:
+
+H0 : weight\~Smoke vs H0 : weight\~Smoke+Gest
+
+```{r}
+anova(model_weight1,model_weight2)
+```
+
+Or step by step
+
+```{r}
+N = nrow(birth_data)
+
+SSR_Ho = sum(residuals(model_weight1)^2)
+SSR_Ha = sum(residuals(model_weight2)^2)
+
+df1 = length(coef(model_weight2))- length(coef(model_weight1))
+
+df2 = N-length(coef(model_weight2))
+
+Fstat <- ((SSR_Ho - SSR_Ha)/df1)/(SSR_Ha/df2)
+Fstat
+
+pvalue = pf(Fstat, df1=df1,df2=df2,lower.tail = FALSE)
+pvalue
+```
+
+Since the p-value is practically zero we have strong evidence against the model of the H0 and we conclude that the coefficient of the Gest variable is non-zero and should be included in the model.
+
+## Adding interaction terms in a linear regression model.
+
+Some researchers (Daniel, 1999) were interested in comparing the effectiveness of three treatments for severe depression. For the sake of simplicity, we denote the three treatments A, B, and C. The researchers collected the following data (depression_data.rds in D2L) on a random sample of n = 36 severely depressed individuals.
+
+Lets load and look at the scatterplots. Do we see three parallel lines one for each treatment type?
+
+```{r}
+library(ggplot2)
+depression_data <- readRDS('depression_data.rds')
+depression_data$TRT <- factor(depression_data$TRT, levels=c( 'C', 'B','A'))
+
+ggplot(depression_data, aes(x = age, y = y,color = TRT)) +
+  geom_point()
+
+ggplot(depression_data, aes(x = age, y = y,color = TRT)) +
+  geom_point()+
+  geom_smooth(method=lm, se=FALSE, fullrange=TRUE)
+
+```
+
+This data set has the following variables
+
+-   $y_i =$ measure of the effectiveness of the treatment for individual i
+-   $x_{1i}=$ age (in years) of individual i
+-   $x_{2i}=$if individual i received treatment A and 0, if not
+-   $x_{3i}=$if individual i received treatment B and 0, if not
+-   TRT = treatment type
+
+The three lines have a different slope and are not parallel. This means that the variable age affects the treatment types. This relationship will change the prediction of the effectiveness measure and can be formulated by the interaction terms $age*TRT$.
+
+```{r}
+dep_model1 <- lm(y~age+TRT, data = depression_data)
+summary(dep_model1)
+dep_model2 <- lm(y~age+TRT+age*TRT, data = depression_data)
+summary(dep_model2)
+```
+
+Are the interaction terms significant?
+
+```{r}
+anova(dep_model1,dep_model2)
+```
+
+Based on the above F test we need to keep interaction terms in the model.
+
+# Tasks
+
+## Task1
+
+Use the birth data and apply the F test to test if the coefficient of the variable Smoke is zero for the model weight\~ smoke+Gest.
+
+### Construct the Ho model weight\~ Gest and the Ha model weight\~ Gest+Smoke using lm().
+
+```{r}
+#H0: gest alone has a significant result on weight
+#HA: gest and smoke are needed for a significant result on weight
+HO <- lm(Wgt~ Gest, data=birth_data)
+HA <- lm(Wgt~ Smoke + Gest, data=birth_data)
+```
+
+### Conduct the Ftest using anova().
+
+```{r}
+anova(HO, HA)
+```
+
+### Conduct the Ftest without anova(). Do your results match those in previous quaetion?
+
+```{r}
+N = nrow(birth_data)
+
+SSR_Ho = sum(residuals(HO)^2)
+SSR_Ha = sum(residuals(HA)^2)
+
+df1 = length(coef(HA))- length(coef(HO))
+
+df2 = N-length(coef(HA))
+
+Fstat <- ((SSR_Ho - SSR_Ha)/df1)/(SSR_Ha/df2)
+Fstat
+
+pvalue = pf(Fstat, df1=df1,df2=df2,lower.tail = FALSE)
+pvalue
+```
+
+## Task2
+
+Use the hot_dogs data set from fosdata package
+
+```{r}
+hot_dogs <- fosdata::hot_dogs
+```
+
+### Construct the model that predicts the sodium levels of hotdogs based on the variables calories and type.
+
+```{r}
+sodium <- lm(sodium~ calories + type, data=hot_dogs)
+```
+
+### Plot the scatterplot of sodium levels and calories colored by type.
+
+```{r}
+ggplot(data = hot_dogs, aes(x = sodium, y = calories, color = type)) +
+  geom_point()
+```
+
+### Construct the model that predicts the sodium levels of hotdogs based on the variables calories and type and the interaction between calories and type.
+
+```{r}
+sodium2 <- lm(sodium~calories+type+calories*type, data = hot_dogs)
+```
+
+### Conduct an Ftest to test if the interaction term should be included in the model. What is your conclusion?
+
+```{r}
+anova(sodium)
+anova(sodium2)
+```
+
+```{r}
+#it is not beneficial to include that in our model because its f statistic seems in a way to be insignificant due to its high Fscore
+```

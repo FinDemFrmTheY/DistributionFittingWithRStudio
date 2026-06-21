@@ -1,0 +1,355 @@
+---
+title: "In-class Assignment 24"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Analysis of Variance (ANOVA) and comparisons of Multiple groups
+
+## Effect of marijuana on mice
+
+Viñals et al. studied the effects of marijuana on mice. One group of
+ordinary (“wild type”) mice were given a dose of tetrahydrocannabinol
+(THC), the active ingredient in marijuana. Another group of wild type
+mice were given a vehicle, which is a shot with the same inactive
+ingredients but no THC.
+
+The investigators measured the locomotor activity(spontaneous movement
+from one place to another) of the mice by placing each mouse in a box
+lined with photocells and then observing the total distance traveled by
+the mouse.
+
+The results were reported as the percentage movement relative to the
+untreated VEH group, so values over 100 represent mice that moved a lot,
+and values under 100 represent mice that moved less.
+
+Data from the mouse study is in the fosdata package in the mice_pot data
+set.
+
+```{r, message=FALSE}
+library(tidyverse)
+mice_pot <- fosdata::mice_pot
+str(mice_pot)
+```
+
+The data consists of 42 observations of 2 variables. The variable group
+is the dosage of THC that each mouse received, and percent_of_act
+measures locomotion as the percentof baseline activity. Start by
+exploring the data with summary statistics and a boxplot.
+
+```{r}
+mice_pot %>%
+group_by(group) %>%
+summarize(
+  mean = mean(percent_of_act),
+  sd = sd(percent_of_act),
+  skew = e1071::skewness(percent_of_act), #skewness
+  N=n()
+)
+
+ggplot(mice_pot, aes(x = group, y = percent_of_act)) +
+geom_boxplot(outlier.size = -1) +
+geom_jitter(height = 0, width = .2)
+```
+
+The plot and summary statistics show that there is little difference
+between the first three groups, but once the dose gets up to 3 mg/kg,
+the mice appear to be moving less.
+
+This lecture introduces a hypothesis tests to test for a difference in
+the means of multiple groups. This is the one-way analysis of variance
+test, abbreviated ANOVA.
+
+## ANOVA in R
+
+For the mice, one-way ANOVA will test whether the amount of movement is
+the same in all four groups.
+
+*Assumptions for one-way ANOVA.*
+
+1.  The population of each group is normally distributed.
+
+2.  The variances of the groups are equal.
+
+3.  The observations are independent.
+
+From the boxplot, mouse locomotion appears to be normally distributed,
+and each group has approximately the same variance.
+
+We know from the experimental design that the measurements on each mouse
+are independent.
+
+To run one-way ANOVA on the mouse experiment, first build a linear model
+of percent_of_act as explained by group, then run the anova command on
+the linear model:
+
+```{r}
+mice_model <- lm(percent_of_act ~ group, data = mice_pot)
+anova(mice_model)
+```
+
+The p-value for the test is given by the Pr(\>F) field, so p = 0.0357
+for this data, and we have significance at the $\alpha =0.05$ level. We
+have evidence against the hypothesis that the mean percent of activity
+is the same for all four groups. The association between TCH treatment
+and locomotion is unlikely to be due to chance.
+
+But how is that table calculated? Let's take a look in the variance of
+the percent_act within groups and between groups.
+
+## ANOVA theoretical foundations
+
+One-way ANOVA is used when a single quantitative variable Y is measured
+on multiple groups. We will look in the case where there is one
+categorical variable (the grouping) to explain Y.
+
+One-way ANOVA involves multiple observations over multiple groups, so
+the notation required is fairly complex:
+
+-   There are N total observations.
+-   There are k groups.
+-   There are $n_i$ observations in the ith group.
+-   $y_{ij}$ denotes the jth observation from the ith group.
+-   $\bar{y}_{i\cdot}$ denotes the mean of the observations in the ith
+    group.
+-   $\bar{y}_{\cdot}$ denotes the mean of all observations.
+
+Here we have:
+
+```{r}
+table(mice_pot$group)
+```
+
+-   $k=4$ for the 4 groups
+
+-   $n_1= 15, n_2 = 9, n_3 = 12, n_4=10$
+
+-   $N=46$, is the total number of observations (mice)
+
+We can compute the group means
+
+```{r}
+mice_pot %>%
+group_by(group) %>%
+summarize(round(mean(percent_of_act), 1))
+
+# Mean of all observations
+
+ybar <- mean(mice_pot$percent_of_act)
+ybar
+```
+
+So, for example $\bar{y}_{1\cdot} = 100$, $\bar{y}_{4\cdot} = 70.7$ and
+mean percentage of activity of all mice is $\bar{y}_{\cdot} = 92.9$
+
+The first step to running an analysis of variance in R is to fit a
+linear model to the data with the lm command.
+
+When the explanatory variable is categorical, lm chooses one of the k
+groups defined by x to act as the base level, the first group
+alphabetically or in the factor order.
+
+It then introduces $k-1$ variables taking their names from the names of
+the other groups defined by x.
+
+The linear model is presented as
+
+-   an “intercept,” which is really the mean of the base level(in our
+    case the VEH group), and
+
+-   “coefficients” which are simply the differences between the base
+    level group mean $\bar{y}_{1\cdot}$ and the other group means
+    $\bar{y}_{i\cdot}$.
+
+```{r}
+lm(percent_of_act ~ group, data = mice_pot)
+```
+
+The intercept is 100, which is the mean percent of activity in the VEH
+group. The other treatment means are given by adding the appropriate
+coefficient to 100.
+
+For example, the mean percent of activity in the 3 mg/kg group is:
+
+$$100-29.3321 = 70.6679$$
+
+### The ANOVA model
+
+There are two ways to look at the model:
+
+1.  Let $x_i$ be binary variables, which take the value 1 if a subject
+    belongs in group $i$ ($i=1,2,...,p$) and zero otherwise. Then we
+    estimate coefficients $\beta_i$ such that
+
+$$y_j = \beta_0 + \beta_1*x_{2j} + \beta_3*x_{3j} +...+ \beta_p*x_{pj} \epsilon_j$$
+or
+
+2.  We use the cell means model for an observation
+
+$$y_{ij} = \mu_i+\epsilon_{ij}$$
+
+Here,
+
+-   $y_{ij}$ represents the j th observation of the i treatment.
+
+-   The parameters $\mu_i$ represent the means of the treatment groups
+    and will be estimated from data.
+
+-   The values of $\epsilon_{ij}$ account for the variation within the
+    group.
+
+-   In the one-way ANOVA model,$\epsilon_{ij}$ are independent normal
+    random variables with mean zero and common standard deviation
+    $\sigma$.
+
+Using estimates from the data each individual data point is described by
+
+$$ y_{ij} = y_{\cdot}+(y_{i\cdot}-y_{\cdot})+(y_{ij}-y_{i\cdot})$$ The
+null hypothesis for ANOVA is that the group means are all equal. That
+is: H0: $\mu_1 =\mu_2 =...=\mu_k$ vs Ha: Not all $\mu_i$ are equal.
+
+ANOVA is “analysis of variance” because we will compare the variation of
+data within individual groups with the variation between groups. We make
+assumptions to predict the behavior of this comparison when H0 is true.
+
+If the observed behavior is extreme, then it gives evidence against the
+null hypothesis.
+
+-   Sum of squares within groups, is the sum of squares of residuals:
+    $$SSR = \sum_i\sum_j (y_{ij}-y_{i\cdot})^2$$
+-   The sum of squares between groups is associated with the grouping
+    factor as:
+
+$$SSB = \sum_i\sum_j(y_{i\cdot}-y_{\cdot})^2$$ - The sum of squares
+total is:
+
+$$SST = \sum_i\sum_j(y_{\cdot} - y_{ij})^2$$ - $SST = SSB+SSR$
+
+-   If the variation between groups is much larger than the variation
+    within groups, then that is evidence that there is a difference in
+    the means of the groups. The question then becomes: how large is
+    large?
+
+We define the F test statistic as
+
+$$F= \frac{SSB/(k-1)}{SSR/(N-k)}$$ If the assumptions for one way ANOVA
+hold then the F test statistic has an F distribution with $df_1= k-1$
+and $df_2=N-k$
+
+This is because under the assumptions:
+
+-   $SSR = \sum_i\sum_j (y_{ij}-y_{i\cdot})^2$ estimates
+    $\sum_i\sum_j (y_{ij}-\mu_{i})^2$, so $SSR/\sigma^2$ will be a
+    $chi^2$ distribution with $N-k$ degrees of freedom.
+
+-   $SSB = \sum_i(y_{i\cdot}-y_{\cdot})^2$ will be a $chi^2$
+    distribution with $k-1$ degrees of freedom.
+
+-   p-value =pf(F, df1,df2, lower.tail=FALSE), the area after the Ftest
+    statistic
+
+```{r}
+sse <- mice_pot %>%
+  mutate(total_mean = mean(percent_of_act)) %>%
+  group_by(group) %>%
+  mutate(
+    mu = mean(percent_of_act),
+    diff_within = percent_of_act - mu,
+    diff_between = mu - total_mean,
+    diff_tot = percent_of_act - total_mean
+  ) %>%
+  ungroup() %>%
+  summarize(
+    sse_within = sum(diff_within^2),
+    sse_between = sum(diff_between^2),
+    sse_total = sum(diff_tot^2)
+  )
+
+sse
+
+k=4
+N=46
+
+F_stat <- (sse$sse_between/(k-1))/(sse$sse_within/(N-k))
+F_stat
+pvalue = pf(F_stat, df1 = k-1, df2 = N-k, lower.tail=FALSE)
+pvalue
+```
+
+Let's compare with the anova table of R
+
+```{r}
+anova(mice_model)
+```
+
+# Tasks
+
+## Task 1
+
+Researchers (Daniel, 1999) interested in answering if smoking can affect
+the weight of a baby at birth. They collected the birth_data set, on a
+random sample of n = 32 births. Specifically they recorde the weigh of
+the baby, if the mom was a smoker (Smoke = 1) or not, and the time
+between conception and birth (Gest).
+
+### Donwload the birth_data from D2l and load them in R. Construct a regression model that predicts weight at birth from smoking group.
+
+```{r}
+birth_data <- readRDS('birth_data.rds')
+birth_data$Smoke <- as.factor(birth_data$Smoke)
+lm(Wgt ~ Smoke, data = birth_data)
+```
+
+### Test if smoking affect the weight of the baby, by doing the Ftest using the anova function. Write the Ho and Ha and a conclusion.
+
+```{r}
+#HO: smoking does not have an effect on the weight of a baby
+#HA: smoking does have an effect on the weight of a baby
+
+smokemodel <- lm(Wgt ~ Smoke, data = birth_data)
+anova(smokemodel)
+
+#from the results, we can reject the null hypothesis
+```
+
+### Calculate the SSR, SSB and F test statistic and p-value for the above anova test. Do your results much with the anova table produced by the anova function?
+
+```{r}
+sse <- birth_data %>%
+  mutate(total_mean = mean(Wgt)) %>%
+  group_by(Smoke) %>%
+  mutate(
+    mu = mean(Wgt),
+    diff_within = Wgt - mu,
+    diff_between = mu - total_mean,
+    diff_tot = Wgt - total_mean
+  ) %>%
+  ungroup() %>%
+  summarize(
+    sse_within = sum(diff_within^2),
+    sse_between = sum(diff_between^2),
+    sse_total = sum(diff_tot^2)
+  )
+
+sse
+
+k=2
+N=32
+
+F_stat <- (sse$sse_between/(k-1))/(sse$sse_within/(N-k))
+F_stat
+pvalue = pf(F_stat, df1 = k-1, df2 = N-k, lower.tail=FALSE)
+pvalue
+```

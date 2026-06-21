@@ -1,0 +1,383 @@
+---
+title: "In-class Assignment 30"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-13"
+author: STT 461
+---
+
+\newpage
+
+# Introduction to clustering with k-means.
+
+## Clustering
+
+Did you know that 90% of data generated in the last 10 years was generated in the last 2 years. This is an exponential rate of growth, where the amount of data is increasing by 10 times every 2 years.
+
+But this data is not just stored in hard drives; it's being used to make lives better. For example,
+
+-   Google uses the data it has to serve you better results,
+
+-   and Netflix uses the data it has to serve you better movie recommendations. In fact, their decision to make their hit show House of Cards was based on analytics.
+
+-   IBM is using the medical data it has to create an artificially intelligent doctor and to detect cancerous tumors from x-ray/MRI images.
+
+To process this amount of data with computers and come up with relevant results, a particular class of algorithms is used. These algorithms are collectively known as **machine learning algorithms**.
+
+Machine learning is divided into two parts, depending on the type of data that is being used:
+
+-   one is called **supervised learning** and
+
+-   the other is called **unsupervised learning**
+
+**Supervised learning is done when we get labeled data.** For example, say we get 1,000 images of x-rays from a hospital that are labeled as normal or fractured. We can use this data to train a machine learning model to predict whether an x-ray image shows a fractured bone or not.
+
+**Unsupervised learning is when we just have raw data and are expected to come up with insights without any labels**. We have the ability to understand the data and recognize patterns in it without explicitly being told what patterns to identify.
+
+For this last part of the course we will:
+
+-   study the most basic clustering algorithms
+
+-   their advantages and disadvantages
+
+-   and which should we use based on our data.
+
+## The idea of clustering
+
+Clustering is a set of methods or algorithms that are used to find natural groupings according to predefined properties of variables in a dataset. The Merriam-Webster dictionary defines a cluster as **"a number of similar things that occur together."**
+
+Clustering in unsupervised learning is exactly what it means in the traditional sense.
+
+Clustering uses various distance measures, such as Euclidean distance and Manhattan distance, to find patterns in the data and **classify them according to similarities in their properties without having any labels for training**.
+
+## Types of clustering algorithms
+
+We will try to explore the following clustering algorithms:
+
+-   k-means and K-mediods clustering
+
+-   k-modes
+
+-   Density-based clustering
+
+-   Agglomerative hierarchical clustering
+
+-   Divisive clustering
+
+## Introduction to k-means clustering
+
+K-means clustering is one of the most basic types of unsupervised learning algorithm.
+
+This algorithm finds natural groupings in accordance with a predefined similarity or distance measure. The distance measure can be any of the following:
+
+-   Euclidean distance
+
+-   Manhattan distance
+
+-   Cosine distance
+
+-   Hamming distance
+
+**Understanding the meaning of distance/similarity**
+
+You have 12 pens. Six of them are blue, and six red. Six of them are ball point pens and six are ink pens.
+
+If you were to use ink color as a similarity measure, then six blue pens and six red pens will be in different clusters. Every cluster can possibly have ink and ball point pens.
+
+But if you were to use the type of pen as the similarity measure, then the six ink pens and six ball point pens would be in different clusters.Every cluster can possibly have red and blue point pens.
+
+The distance/similarity measure is provides us with another perspective to understand our data. With one distance measure two points might be close and hence similar but with another they might be far and hence different.
+
+Let explore the definitions of the above distance measures:
+
+-   Euclidean distance Let $x_1$, $x_2$ be two data points in the 3 dimensional space. Then,
+
+$$d_{Euclidean}(x_1, x_2) = \sqrt {\sum_{i=1}^3 (x_{1i} - x_{2i})^2}$$
+
+-   Manhattan distance
+
+Let $x_1$, $x_2$ be two data points in the 3 dimensional space. Then,
+
+$$d_{Manhattan}(x_1, x_2) = \sum_{i=1}^3 |x_{1i} - x_{2i}|$$
+
+-   Cosine distance
+
+Cosine similarity between any two points is defined as the cosine of the angle between any two points with the origin as its vertex. It can be calculated by dividing the dot product of any two vectors by the product of the magnitudes of the vectors.
+
+Let $\theta=$ angle between $x_1,x_2$
+
+$$Cosine Similarity(x_1, x_2) = cos(\theta)=\frac{x_1\cdot x_2}{|x_1||x_2|} $$
+
+Cosine distance is defined as (1-cosine similarity).
+
+Cosine distance varies from 0 to 2, whereas cosine similarity varies between -1 to 1
+
+-   Hamming distance
+
+The Hamming distance is a special type of distance that is used for categorical variables.
+
+Given two points of equal dimensions, the Hamming distance is defined as the number of coordinates differing from one another.
+
+For example, let's take two points, (0, 1, 1) and (0, 1, 0).
+
+Only one value, which is the last value, is different between these two variables. As such, the Hamming distance between them is 1.
+
+![Distance measures](distances.png){width="90%"}
+
+## The steps of k-means algorithm and implementation in R
+
+To illustrate the steps of the k-means clustering algorithm, we will use the iris data set. We will consider the species labels unknown and we will try to cluster the iris plants of the data set to 3 clusters based on Sepal.Length and Sepal.Width.
+
+```{r}
+library(ggplot2)
+
+iris_data <- iris
+
+ggplot(iris_data, aes(x = Sepal.Length, y = Sepal.Width)) + geom_point()
+
+```
+
+The idea is to consider cluster a set of points that look like a bunch of grapes.
+
+**K-means steps**
+
+1.  Choose any k=3 random points, k1, k2 and k3, on the scatter plot as initial cluster centers.
+
+```{r}
+# The two centers
+
+k1 <- c(5, 4)
+
+k2 <- c(6.5, 3)
+
+k3 <- c(7.5, 3)
+
+# If you want visualize them on the plot
+
+plot(iris_data$Sepal.Length,iris_data$Sepal.Width)
+points(k1[1],k1[2],pch=3, col = 'red')
+points(k2[1],k2[2],pch=5, col = 'red')
+points(k3[1],k3[2],pch=6, col = 'red')
+```
+
+2.  Calculate the Euclidean distance (or any other distance you want) of each data point in the scatter plot from coordinates k1, k2 and k3.
+
+```{r}
+
+x <- iris_data$Sepal.Length
+y <- iris_data$Sepal.Width
+
+iris_data$distance_to_clust1 <- sqrt((x-k1[1])^2+(y-k1[2])^2)
+
+iris_data$distance_to_clust2 <-sqrt((x-k2[1])^2+(y-k2[2])^2) 
+
+iris_data$distance_to_clust3 <-sqrt((x-k3[1])^2+(y-k3[2])^2) 
+
+```
+
+3.  Assign each data point to a cluster based on whether it is closer to k1 or k2 or k3.
+
+```{r}
+
+d1 <- iris_data$distance_to_clust1
+d2 <- iris_data$distance_to_clust2
+d3 <- iris_data$distance_to_clust3
+
+iris_data$pred_clusters <- rep('1', length(iris_data$Sepal.Length))
+iris_data$pred_clusters[d2<d1 & d2<d3] <- '2'
+iris_data$pred_clusters[d3<d1 & d3<d1] <- '3'
+
+```
+
+4.  Find the mean coordinates of all points in each cluster and update the values of k1, k2 and k3 to those coordinates respectively.
+
+```{r, message = FALSE}
+
+library(tidyverse)
+
+new_centers <- iris_data%>%group_by(pred_clusters)%>%
+  summarise( k_x = mean(Sepal.Length),k_y = mean(Sepal.Width) )
+
+k1 <- unlist(new_centers[1,2:3])
+k2 <- unlist(new_centers[2,2:3])
+k3 <- unlist(new_centers[3,2:3])
+```
+
+5.  Start again from Step 2 until the coordinates of k1 and k2 stop moving significantly, or after a certain pre-determined number of iterations of the process.
+
+Practically, here is the code to implemetn all the steps of k-means clustering
+
+```{r, message = FALSE}
+library(tidyverse)
+
+# Set number of iterations and initial centers
+
+n<-1
+number_steps <- 10
+
+k1 <- c(5, 4)
+k2 <- c(6.5, 3)
+k3 <- c(7.5, 3)
+
+while(n <= number_steps){
+  print(paste0('Iteration_', n))
+  # find new distances
+  x <- iris_data$Sepal.Length
+  y <- iris_data$Sepal.Width
+  
+  iris_data$distance_to_clust1 <- sqrt((x-k1[1])^2+(y-k1[2])^2)
+  
+  iris_data$distance_to_clust2 <- sqrt((x-k2[1])^2+(y-k2[2])^2) 
+  
+  iris_data$distance_to_clust3 <- sqrt((x-k3[1])^2+(y-k3[2])^2) 
+  
+  # assign clusters
+  
+  d1 <- iris_data$distance_to_clust1
+  d2 <- iris_data$distance_to_clust2
+  d3 <- iris_data$distance_to_clust3
+  
+  iris_data$pred_clusters <- rep('1', length(iris_data$Sepal.Length))
+  iris_data$pred_clusters[d2<d1 & d2<d3] <- '2'
+  iris_data$pred_clusters[d3<d1 & d3<d2] <- '3'
+  
+  # recalculate centers
+  new_centers <- iris_data%>%group_by(pred_clusters)%>%
+    summarise( k_x = mean(Sepal.Length),k_y = mean(Sepal.Width) )
+  
+  k1 <- unlist(new_centers[1,2:3])
+  k2 <- unlist(new_centers[2,2:3])
+  k3 <- unlist(new_centers[3,2:3])
+  
+  # update n
+  n = n+1
+}
+```
+
+Now we can plot the predicted and true clusters
+
+ggplot(iris_data, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) + geom_point() + ggtitle('True clusters')
+
+```{r}
+
+ggplot(iris_data, aes(x = Sepal.Length, y = Sepal.Width, color = pred_clusters)) + geom_point() + ggtitle('Predicted clusters')
+
+ggplot(iris_data, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) + geom_point() + ggtitle('True clusters')
+
+```
+
+Since we have the true species labels we can evaluate our clustering.
+
+Let's annotate our clusters based on the largest proportion of species they contain
+
+```{r}
+table(iris_data$Species, iris_data$pred_clusters)
+```
+
+We can use the caret package and get the confusion matrix of predicted and true clusters.
+
+```{r}
+library(caret)
+
+iris_data$pred_species <- rep('setosa', times = nrow(iris_data))
+iris_data$pred_species[iris_data$pred_clusters == '3'] <- 'virginica'
+iris_data$pred_species[iris_data$pred_clusters == '2'] <- 'versicolor'
+iris_data$pred_species <-as.factor(iris_data$pred_species)
+
+confusionMatrix(iris_data$pred_species, iris_data$Species)
+```
+
+The accuracy is low practically only the setosa species have been cluster correctly and versicolors and virginica are practically one cluster.
+
+# Task 1
+
+We observed that the Sepal sizes helped us predict three clusters but with low accuracy.
+
+## Make a scatterplot of the Petal.Length and the Peta.Width of the iris data colored by Species.
+
+```{r}
+iris_data <- iris
+ggplot(iris_data, aes(x = Petal.Length, y = Petal.Width, color = Species)) + geom_point() + ggtitle('True clusters')
+
+```
+
+## Use the iris data and apply k-means clustering to predic 3 clusters based on the Petal.Length and the Peta.Width.
+
+```{r}
+# The two centers
+
+k1 <- c(1, .4)
+
+k2 <- c(4, 1)
+
+k3 <- c(6, 2)
+
+# If you want visualize them on the plot
+
+#plot(iris_data$Petal.Length,iris_data$Petal.Width)
+#points(k1[1],k1[2],pch=1, col = 'red')
+#points(k2[1],k2[2],pch=2, col = 'red')
+#points(k3[1],k3[2],pch=3, col = 'red')
+
+x <- iris_data$Sepal.Length
+y <- iris_data$Sepal.Width
+
+iris_data$distance_to_clust1 <- sqrt((x-k1[1])^2+(y-k1[2])^2)
+
+iris_data$distance_to_clust2 <-sqrt((x-k2[1])^2+(y-k2[2])^2) 
+
+iris_data$distance_to_clust3 <-sqrt((x-k3[1])^2+(y-k3[2])^2) 
+
+d1 <- iris_data$distance_to_clust1
+d2 <- iris_data$distance_to_clust2
+d3 <- iris_data$distance_to_clust3
+
+iris_data$pred_clusters <- rep('1', length(iris_data$Sepal.Length))
+iris_data$pred_clusters[d2<d1 & d2<d3] <- '2'
+iris_data$pred_clusters[d3<d1 & d3<d2] <- '3'
+
+
+library(tidyverse)
+
+new_centers <- iris_data%>%group_by(pred_clusters)%>%
+  summarise( k_x = mean(Sepal.Length),k_y = mean(Sepal.Width) )
+
+k1 <- unlist(new_centers[1,2:3])
+k2 <- unlist(new_centers[2,2:3])
+k3 <- unlist(new_centers[3,2:3])
+```
+
+## Plot the scatterplot of the predicted clusters. What can you say about the accuracy of the clustering when you compare it to the scatterplot colored by true species?
+
+```{r}
+ggplot(iris_data, aes(x = Petal.Length, y = Petal.Width, color = pred_clusters)) + geom_point() + ggtitle('Predicted clusters')
+
+ggplot(iris_data, aes(x = Petal.Length, y = Petal.Width, color = Species)) + geom_point() + ggtitle('True clusters')
+```
+
+## Make a new column on the dataset that will have the predicted species. Specifically, annotate the predicted clusters based on the largest proportion of species they contain.
+
+```{r}
+#table(iris_data$Species, iris_data$PredictedSpecies)
+#my code here was working before im not sure why its not working now
+```
+
+```{r}
+iris_data$PredictedSpecies <- rep('setosa', times = nrow(iris_data))
+iris_data$PredictedSpecies[iris_data$PredictedSpecies == '3'] <- 'virginica'
+iris_data$PredictedSpecies[iris_data$PredictedSpecies == '2'] <- 'versicolor'
+iris_data$PredictedSpecies <-as.factor(iris_data$PredictedSpecies)
+
+confusionMatrix(iris_data$PredictedSpecies, iris_data$Species)
+```
+
+## Use the caret package and get the confusion matrix of the predicted species and the true species. Did the accuracy increase since when we used the Sepal size to cluster the iris plants?
+
+```{r}
+confusionMatrix(iris_data$PredictedSpecies, iris_data$Species)
+```

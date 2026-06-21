@@ -1,0 +1,319 @@
+---
+title: "In-class Assignment 13"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-02-12"
+author: STT 461
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+\newpage
+
+# Visualizing Tabular data and hypothesis testing for proportions
+
+## From a data set to a table with tidyverse and dplyr
+
+The tidyverse consists of a collection of R packages designed to work
+together, organized around common principles. The central organizing
+principle is that data should be tidy:
+
+-   Data should be rectangular: each row should correspond to one
+    observation, and each column should correspond to one observed
+    variable.
+
+-   Data should not be stored in the names of variables.
+
+First let's install the package tidyverse by running in your console
+install.packages("tidyverse").
+
+One of the most useful packages included in tidyverde is dplyr.
+
+Let's see how using pipelines (%\>%) and functions of dplyr package we
+can create contingency table or cross tables of categorical variables
+and visualize their information with bar plots with ggplot2.
+
+Here are a few of the verbs of dplyr - filter(): Form a new data frame
+consisting of rows that satisfy certain filtering conditions.
+
+-   **select()**:Form a new data frame with selected columns.
+
+-   arrange(): Form a new data frame with row(s) arranged in a specified
+    order.
+
+-   slice_max(), slice_min(): Filter the maximum or minimum rows
+    according to some ranking.
+
+-   summarize(): Summarize a data frame into a single row.
+
+-   **mutate()**: Create new variables by computation.
+
+The fosdata::wrist, come from a study of wrist fractures that recorded
+the fracture side and handedness of 104 elderly patients. The wrist data
+was used to evaluate the effectiveness of two types of casts for
+treating a common type of wrist fracture.
+
+Each row in the wrist data is an individual patient. Here we only pay
+attention to two variables, both coded as 1 for “right” and 2 for
+“left”:
+
+```{r, message = FALSE}
+library(tidyverse)
+library(magrittr)
+library(dplyr)
+wrist <- fosdata::wrist
+
+unique(wrist$handed_side)
+unique(wrist$fracture_side)
+
+```
+
+We will create a tibble that will include only the variables
+*handed_side* and *fracture_side*. Then we will see the top 5 rows of
+the tibble.
+
+```{r}
+wrist %>% select(handed_side, fracture_side) %>% head(n=5)
+```
+
+For ease of interpretation, let’s change the variables into factors,
+which is really what they are.
+
+```{r}
+wrist <- wrist %>%
+mutate(handed_side = factor(handed_side, labels = c("right", "left")),
+fracture_side = factor(fracture_side, labels = c("right", "left"))
+)
+```
+
+We can extract the counts in the handed_side- using *table()* and the
+proportions using *proportions()*.
+
+```{r}
+table(wrist$handed_side)%>%proportions()
+```
+
+We see that 6.7% of the subjects in the study were left-handed.
+
+### Contingency tables
+
+Is the fracture side related to the handed_side? We can summarize the
+information for two categorical variable using a contingency table.
+
+The contingency or cross table of 2 variables can be extracted with
+*xtabs()*. The first argument to xtabs is a formula, with the factor
+variables to be tabulated on the right of the \~ (tilde).
+
+```{r}
+xtabs(~ handed_side + fracture_side, data = wrist)
+```
+
+\*\* More examples of data \*\*
+
+The fosdata::snails records features of snail shells collected in
+England. The snails data was collected in 1950 by Cain and Sheppard as
+an investigation into natural selection. They explored the relationship
+between the appearance of snails and the environment in which snails
+live.
+
+Categorical data is often given as counts, rather than individual
+observations in rows. The snails data gives a count for each combination
+of Location, Color, and Banding. It does not have a row for each
+individual snail.
+
+```{r}
+snails <- fosdata::snails
+head(snails, n=5)
+unique(snails$Color)
+```
+
+To make a table of Color vs. Banding for snails, use xtabs and give the
+Count for each group on the left side of the formula:
+
+```{r}
+xtabs(Count ~ Banding + Color, data = snails)
+```
+
+We also get the total of rows and columns with the verb *addmargins*
+
+```{r}
+xtabs(Count ~ Banding + Color, data = snails) %>%addmargins()
+```
+
+We can also extract the marginal distribution of colors for each banding
+pattern.
+
+```{r}
+xtabs(Count ~ Banding + Color, data = snails) %>%
+proportions(margin = 1) %>%
+round(digits = 2)
+```
+
+### Barplots
+
+We will use group_by to perform operations by group and with summarize
+we will create a data set that has the counts for each combination of
+color and banding.
+
+```{r}
+snails %>%
+group_by(Color, Banding) %>%
+summarize(Count = sum(Count))%>%
+ggplot(aes(x = Banding, y = Count, fill = Color)) +
+geom_bar(stat = "identity") +
+scale_fill_manual(values = c("brown", "pink", "yellow")) +
+coord_flip()
+
+```
+
+## Exact binomial test for one proportion
+
+The simplest setting for categorical data is that of a single binomial
+random variable. Here $X$ \~ $Binom(n, p)$ is a count of successes on n
+independent identical trials with probability of success $p$. A typical
+experiment would fix a value of $n$, perform $n$ Bernoulli trials, and
+produce a value of X. From this single value of X, we are interested in
+learning about the unknown population parameter $p$.
+
+*The binomial test*
+
+Our first approach is the binomial test, which is an exact test in that
+it calculates a p-value using probabilities coming from the binomial
+distribution.
+
+For the p-value, we are going to add the probabilities of all outcomes
+that are no more likely than the outcome that was obtained in the
+sample.
+
+This is because. if we are going to reject when we obtain x successes,
+we would also reject if we obtain a number of successes that was *even
+less likely* to occur.
+
+Formally, the p-value for the exact binomial test is given by:
+
+$$ \sum_{y:  P(X = y) \leq P(X=x)} P(X=y)$$
+
+Consider the wrist data. Approximately 10.6% of the world’s population
+is left-handed. Is this sample of elderly Finns consistent with the
+proportion of left-handers in the world?
+
+In this binomial random variable, we choose left-handedness as success.
+Then $p$ is the true proportion of elderly Finns who are left-handed and
+$p_0 = 0.106$. Our hypotheses are:
+
+Ho: $p=0.106$ vs Ha: $p \neq 0.106$
+
+```{r}
+xtabs(~ handed_side + fracture_side, data = wrist)
+```
+
+The sample contains 104 observations and has 7 left-handed patients,
+giving $\hat{p}= 7/104=0.067$, which is lower than $p_0$.
+
+The probability of 7 successes out of 104 trial with probability of
+success 0.106 is:
+
+```{r}
+
+# Probability of getting the sample proportion
+prob_obs <- dbinom(x=7, size = 104, prob = 0.106)
+prob_obs
+```
+
+The most expected number of successes under the null is \$n\*p_0 = \$
+Recall p_value = $\sum_{y: P(X = y) \leq P(X=x)} P(X=y)$.
+
+```{r}
+
+set.seed(10)
+trials <-rbinom(n=1000, size = 104, prob = 0.106)
+
+hist(trials,freq = FALSE, breaks = 26) 
+abline(h=prob_obs, col="red",lwd =3)
+abline(v=7, col="red", lty= 'dashed', lwd =3 )
+abline(v=11, col="blue",lwd =3)
+
+```
+
+```{r}
+# All probabilities
+probs <- dbinom(0:104, size = 104, prob = 0.106)
+# Those equal or less
+id <- probs <= prob_obs
+#numbers <- 0:104
+#numbers[id]
+
+p_value <- sum(probs[id])
+p_value
+```
+
+## The binom.test function
+
+We can use the function binom.test to coduct the exact binomial test:
+
+```{r}
+binom.test(x = 7, n = 104, p = 0.106)
+```
+
+With a p-value of 0.26, we fail to reject the null hypothesis. There is
+not sufficient evidence to conclude that elderly Finns have a different
+proportion of left-handers than the world’s proportion of lefties.
+
+# Tasks
+
+## Task 1
+
+The statisticians Kahle, Sharon, and Baram, Tsabari examined the
+reaction to posts to social media by The European Organization for
+Nuclear Research, better known as CERN. The data is available in the
+*cern* data frame in the fosdata package.
+
+```{r}
+cern <- fosdata::cern
+unique(cern$type)
+unique(cern$platform)
+```
+
+### Find and download the cern.png image in the Lecture 14 section.
+
+### Recreate the content of the table in cern.png using xtabs and addmargins. To get the order of the levels the same, you will need to change the levels of the factor in the data set.
+
+### Create a figure similar to barplot of snails above, which illustrates the total number of likes for each type of post, colored by the platform. French Twitter may not show up because it has so few likes. You can find more color names to use with ggplot2 [here](https://r-graph-gallery.com/42-colors-names.html)
+
+```{r}
+#xtabs(~ handed_side + fracture_side, data = wrist)
+#xtabs(Count ~ Banding + Color, data = snails) %>%addmargins()
+xtabs( ~platform, type, data = cern) %>% addmargins()
+```
+
+## Task 2
+
+Suppose you are testing H0 : $p = 0.4$ versus Ha : $p \neq 0.4$. You
+collect 20 pieces of data and observe 12 successes.
+
+### Use dbinom to compute the p-value associated with the exact binomial test
+
+```{r}
+prob_obs2 <- dbinom(x=12, size = 20, prob = 0.4) #chance of success assuming H0
+prob_obs2
+
+# All probabilities
+probs2 <- dbinom(0:20, size = 20, prob = 0.4)
+# Those equal or less
+id2 <- probs2 <= prob_obs2
+#numbers <- 0:104
+#numbers[id]
+
+p_value <- sum(probs2[id])
+p_value
+```
+
+### Check that your work in the previous question is corect by using binom.test
+
+### Make a conclusion using significance level of $\alpha = 0.05$

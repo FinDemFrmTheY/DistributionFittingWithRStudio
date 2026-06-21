@@ -1,0 +1,265 @@
+---
+title: "In-class assignment 4"
+author: "STT 461"
+date: "2024-01-19"
+output: pdf_document
+---
+
+## Practice with variance
+
+Let $X$ be a Binom(3,0.5). Compute the standard deviation and variance of $X$ using the formulas ($Var(X) = E[(X - m)^2]$) and with simulations.
+
+```{r}
+X <- c(0,1,2,3)
+pmf_x <- dbinom(X, size = 3, prob = 0.5)
+m <- 3*0.5
+X_m_sq <- (X-m)^2
+var_x = sum(X_m_sq*pmf_x)
+
+# Variance
+var_x 
+
+# Standard deviation
+sqrt(var_x)
+
+```
+
+With simulations
+
+```{r}
+X <- rbinom(10000, 3, 0.5) #number of random numbers, size, probability
+
+var(X)
+sd(X)
+```
+
+## Practice with the Uniform distribution
+
+Let U be a uniform rv in the interval [0,1], then:
+
+The for the pdf of U holds that $f(x)=0$ for $x<0$, $f(x)=1$ for $0 \leq x<0$ and $f(x)=1$ for $x \geq 1$
+
+The expected value of a uniform rv in interval [a,b] is $E(U)=\frac{a+b}{2}$
+
+```{r}
+X <- seq(-0.5,1.5, 0.01) #seq(from, to, by, length.out, along.with)
+
+plot(X, dunif(X))
+title('PDF of U')
+
+plot(X, punif(X))
+title('CDF of U')
+```
+
+## Practice with the normal distribution
+
+If X be a Norm(m, s):
+
+-   dnorm(x, mu, sigma) gives the height of the pdf at x.
+
+-   pnorm(x, mu, sigma) gives P(X \<= x), the cdf.
+
+-   qnorm(p, mu, sigma) gives the value of x so that P(X \<= x)=p, the inverse cdf.
+
+-   rnorm(N, mu, sigma) simulates N random values of X
+
+Example The length of dog pregnancies from conception to birth varies according to a distribution that is approximately normal with mean 63 days and standard deviation 2 days.
+
+```{r}
+#x = number of days from conception to birth, x = norm(63, 2)
+```
+
+1.  What percentage of dog pregnancies last 60 days or fewer?
+
+    ```{r}
+    x<-pnorm(60, 63, 2)
+    x
+    ```
+
+2.  What range covers the shortest 90% of dog pregnancies?
+
+    ```{r}
+
+    y<-qnorm(.90, 63, 2)
+    print(c('90% of the stuff is below ', y))
+    ```
+
+3.  What is the narrowest(middle) range of times that covers 90% of dog pregnancies?
+
+    ```{r}
+    x<-qnorm(.05, 63, 2)
+    z<-qnorm(.95, 63, 2)
+    print(c('90% of the stuff is between',x, '& ', z))
+    ```
+
+## In-class practice
+
+```{r}
+#coding notes
+#X <- c(0,1,2,3)
+#pmf_x <- dbinom(X, size = 3, prob = 0.5) where dbinom takes in a list of outcomes,
+#number of trials, and p(of success on each trial)
+```
+
+### Task 1
+
+Roll two ordinary dice and let Y be their sum.
+
+1.  Compute the pmf for Y exactly.
+
+    ```{r}
+    # Possible values of Y (sum of two dice rolls)
+    y_values <- 2:12
+
+    # Initialize probabilities
+    probabilities <- numeric(length(y_values))
+
+    # Calculate probabilities for each Y value
+    for (i in 1:6) {
+      for (j in 1:6) {
+        sum_result <- i + j
+        probabilities[sum_result - 1] <- probabilities[sum_result - 1] + 1/36
+      }
+    }
+
+    # Display the PMF
+    pmf_table <- data.frame(Sum_Y = y_values, Probability = probabilities)
+    print(pmf_table)
+
+    ```
+
+2.  Compute the mean and standard deviation of Y .
+
+    ```{r}
+    mean(probabilities)
+    sd(probabilities)
+
+    ```
+
+3.  Check that the variance of Y is twice the variance for the roll of one die
+
+    ```{r}
+    #idk how to do this
+    ```
+
+### Task 2
+
+Let X be a Binom(100,0.2) and Y be Binom(40,0.5) be independent rvs. 1. Compute Var(X) and Var(Y) exactly.
+
+```{r}
+#initialize stuff
+n1 = 100
+p1 = .2
+n2 = 40
+p2 = .5
+
+#create the binomials
+pmfx <- rbinom(1000, size = n1, prob = p1)
+pmfy <- rbinom(1000, size = n2, prob = p2)
+
+#find variance
+varx = var(pmfx)
+vary = var(pmfy)
+print(c(varx, vary))
+```
+
+2.  Simulate the random variable X+Y and compute its variance.
+
+    ```{r}
+    z = pmfx + pmfy
+    var(z)
+    ```
+
+3.  Check that it is equal to Var(X)+Var(Y).
+
+    ```{r}
+    s1 = varx+vary
+    var(z)
+    print(s1)
+    #not the same could be because of sample
+    ```
+
+### Task 3
+
+Suppose that scores on an exam are normally distributed with mean 80 and standard deviation 5, and that scores are not rounded.
+
+Hint: Use d,p,q,rbinom
+
+-   dnorm(x, mu, sigma) gives the height of the pdf at x.
+
+-   pnorm(x, mu, sigma) gives P(X \<= x), the cdf.
+
+-   qnorm(p, mu, sigma) gives the value of x so that P(X \<= x)=p, the inverse cdf.
+
+-   rnorm(N, mu, sigma) simulates N random values of X
+
+1.  What is the probability that a student scores higher than 85 on the exam?
+
+    ```{r}
+    x<-pnorm(85,mean = 80, sd=5)
+    x
+    ```
+
+2.  Assume that exam scores are independent and that 10 students take the exam. What is the probability that 4 or more students score 85 or higher on the exam? Use the probability of 1) as the probability of success of a binomial.
+
+    ```{r}
+    # Probability of scoring 85 or higher for a single student
+    prob_success <- pnorm(85, mean = 80, sd = 5, lower.tail = FALSE)
+
+    # Number of students
+    num_students <- 10
+
+    # Probability of 4 or more students scoring 85 or higher
+    prob_4_or_more <- pbinom(3, size = num_students, prob = prob_success, lower.tail = FALSE)
+
+    # Display the result
+    cat("Probability that 4 or more students score 85 or higher:", prob_4_or_more, "\n")
+
+    ```
+
+3.  Let X be the rv that describes the exam scores. Plot the pdf and the cdf of X.
+
+    ```{r}
+
+    plot(X, dunif(X))
+    title('PDF of U')
+    #again dont know how to do this one
+    ```
+
+### Task 4
+
+1.  Plot the cdf and the pdf of U, where U is a uniform random variable in the interval [2.2, 5].
+
+    ```{r}
+    # Define the interval for U
+    lower_limit <- 2.2
+    upper_limit <- 5
+
+    # Create a sequence of values for U
+    u_values <- seq(lower_limit, upper_limit, length.out = 100)
+
+    # Calculate CDF and PDF values for U
+    cdf_values <- punif(u_values, min = lower_limit, max = upper_limit)
+    pdf_values <- dunif(u_values, min = lower_limit, max = upper_limit)
+
+    # Plot the CDF
+    plot(u_values, cdf_values, type = "l", col = "blue", lwd = 2, xlab = "U", ylab = "CDF", main = "CDF and PDF of U")
+    abline(h = 1, col = "red", lty = 2)  # Horizontal line at y = 1
+
+    # Plot the PDF
+    lines(u_values, pdf_values, col = "green", lwd = 2)
+
+    # Add legend
+    legend("topright", legend = c("CDF", "PDF"), col = c("blue", "green"), lty = 1:1, lwd = 2)
+
+    ```
+
+2.  Simulate 10000 values of U and estimate the expected value, median and first quartile of U. What do you observe.
+
+    ```{r}
+    #i really dont know what im doing here :(
+    ```
+
+3.  Find the exactly the probability that U\> 2.3 using the functions punif or dunif.
+
+4.  Using your simulations in 2 estimate the probability that U \> 2.3. Are the results in 3 and 4 close?

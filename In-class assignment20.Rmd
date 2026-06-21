@@ -1,0 +1,288 @@
+---
+title: "In-class Assignment 20"
+output:
+  pdf_document:
+    toc: yes
+    number_sections: true
+  word_document:
+    toc: yes
+    number_sections: true
+date: "2024-03-06"
+author: STT 461
+---
+
+\newpage
+
+# Hypothesis testing on the linear relationship of multiple numerical variables
+
+## Multiple linear regression
+
+Today we will explore linear regression when we have more than 1 explanatory variable.
+
+Let's set up the framework of the multiple linear regression model and list the assumptions needed.
+
+Consider that we want to predict the random variable Y using $p$ explanatory variables $X_1, X_2,..., X_p$. Then our dataset will have $n$ rows (one for each subject in the sample) and p columns (one for each eplanatory variable).
+
+Then the multiple linear regression model suggests that there is an intercept $\beta_0$ and the coefficients $\beta_1, \beta_2,..., \beta_p$ such that for each subject in our sample:
+
+$$y_i = \beta_0 +\beta_1x_{i1}+\beta_2x_{i2}+...+\beta_px_{ip}+\epsilon_i$$ and of course we estimate those coefficients again my minimizing the
+
+$$ SSE = \sum_{i=1}^n (y_i -(\beta_0 +\beta_1x_{i1}+\beta_2x_{i2}+...+\beta_px_{ip}))^2$$ with respect to $\beta_0, \beta_1, \beta_2,..., \beta_p$.
+
+## Matrix form of the multiple linear regression model
+
+We will need the help of matrices and linear algebra to re-write the multiple linear regression model and derive the coefficients.
+
+We write the data of the response variable as:
+
+```{=tex}
+\begin{align}
+Y &=  \begin{bmatrix}
+           y_{1} \\
+           \vdots \\
+           y_{n}
+         \end{bmatrix}
+\end{align}
+```
+and we create the incidence matrix X which includes information on the X variables and the slope
+
+```{=tex}
+\begin{align}
+   X &= \begin{bmatrix}
+          1 & x_{11} & x_{12} & \cdots & x_{1p}\\ 
+          1 & x_{21} & x_{22} & \cdots & x_{2p}\\ 
+          1 & x_{31} & x_{32} & \cdots & x_{3p}\\ 
+           \vdots & \vdots & \vdots & \vdots & \vdots & \\
+          1 & x_{n1} & x_{n2} & \cdots & x_{np}
+          \end{bmatrix} 
+\end{align}
+```
+and the errors and coefficients vectors can be written as
+
+```{=tex}
+\begin{align}
+\epsilon &=  \begin{bmatrix}
+           \epsilon_{1} \\
+           \vdots \\
+           \epsilon_{n}
+         \end{bmatrix}
+\end{align}
+```
+```{=tex}
+\begin{align}
+ \beta &= \begin{bmatrix}
+           \beta_{0} \\
+           \vdots \\
+           \beta_{p}
+         \end{bmatrix}
+\end{align}
+```
+Then the multiple linear regression model can be written as:
+
+$$Y = X\beta + \epsilon$$
+
+Ordinary Least Squares (OLS) estimates are obtained by minimizing the SSE
+
+```{=tex}
+\begin{align}
+ SSE(\beta) &= \sum_{i=1}^n(y_i -(\beta_0+\beta_1x_{i1}+\beta_2x_{i2}+...+\beta_px_{ip}))^2
+ &= (Y- X\beta)'(Y- X\beta)
+ &= Y'Y +\beta'X'X\beta-2\beta'X'Y
+\end{align}
+```
+Differentiating the SSE with respect to $\beta$ leads to
+
+$$2X'X\beta -2X'Y$$ setting this equal to zero, leads to the following first-order conditions (FOCs, aka normal equations):
+
+$$X'X\hat{\beta} = X'y$$
+
+Thus, when $X$ is a full-column-rank matrix, that is if $(X'X)^{-1}$ exists, $$\hat{\beta} =(X'X)^{-1} X'Y$$
+
+*Assumptions*
+
+1.  Given that $X= x$, assume $Y=\beta_0+\beta_1x_1+...+\beta_px_p+\epsilon$ where $\epsilon$ is a random variable.
+
+2.  The random variable $\epsilon$ is a normal rv with mean 0 and standard deviation $\sigma$.
+
+3.  The mean and standard deviation of $\epsilon$ do not depend on x.
+
+4.  $\epsilon$ is independent across observations.
+
+Which can be checked with the residual plots provided by *plot(model_name)*
+
+*Example*
+
+Let's use the chinstrap penguin data to predict the mass of penguins not only using flipper length but also bill length.
+
+```{r, message=FALSE}
+library(tidyverse)
+penguins <- palmerpenguins::penguins
+chinstrap <- filter(palmerpenguins::penguins, species == "Chinstrap")
+n = nrow(chinstrap)
+p = 2 # we are using only two explanatory variables
+```
+
+The incidence matrix X
+
+```{r}
+Y = chinstrap$body_mass_g
+X = model.matrix(~bill_length_mm + flipper_length_mm,data=chinstrap)
+head(X)
+```
+
+The linear model using the matrix formulas:
+
+-   t() provides the transform of a matrix
+-   %\*% is used for matrix multiplication
+-   inv() of library matlib (install.packages('matlib'))finds the inverse of a matrix
+-   Ginv() of library matlib (install.packages('matlib'))finds the generalized inverse of a matrix, in case the inverse doesn't exist.
+
+```{r}
+library(matlib)
+#Does the inverse exist ?
+det(t(X)%*%X) != 0
+
+# Find beta hat
+XTX <-t(X)%*%X
+beta_hat <- inv(XTX)%*%t(X)%*%Y
+beta_hat
+```
+
+The linear model using lm
+
+```{r}
+chinstrap_model <- lm(body_mass_g ~ bill_length_mm + flipper_length_mm, data = chinstrap)
+
+coefficients(chinstrap_model) 
+beta_hat
+```
+
+## Inference on $\beta$
+
+Given the above assumptions let's explore the distribution of the estimated coefficients:
+
+Observe that $\hat{\beta} =(X'X)^{-1} X'Y = (X'X)^{-1} X'(X\beta+ \epsilon) = \beta+ (X'X)^{-1} X'\epsilon$ which is $(p+1)xn$ vector which ith element is equal to $\hat{\beta}_i$
+
+So, $\hat{\beta}$ is equal to a constant plus a normal random variable with mean equal to 0 and sd equal to $sigma$ multiplied by the constant matrix $(X'X)^{-1} X'$
+
+For that reason the coefficients of the regression model will be normally distributed. Let's find their mean and sd.
+
+```{=tex}
+\begin{align}
+  E[\hat{\beta}]&= E[\beta+ (X'X)^{-1} X'\epsilon]
+  &=\beta+(X'X)^{-1}X'E[\epsilon]
+  &=\beta
+\end{align}
+```
+and \begin{align}
+ Var[\hat{\beta}] &= Var[\beta+ (X'X)^{-1} X'\epsilon] 
+ &= Var[(X'X)^{-1} X'\epsilon]
+  &= (X'X)^{-1} X'Var[\epsilon]X(X'X)^{-1}
+  &= \sigma^2(X'X)^{-1}
+\end{align}
+
+so $sd(\hat{\beta_i})= \sigma \sqrt{(X'X)^{-1}_{ii}}$ and for every $i=0,1,\dots,p$
+
+$$\hat{\beta_i}\sim N(\beta_i,\sigma \sqrt{(X'X)^{-1}_{ii}} )$$
+
+Notice that $\sigma$ is typically unknown, so we estimated by $\hat{\sigma} = \frac{SSE}{n-(p+1)}$, which is a $\chi^2$ rv with $n-p-1$ degrees of freedom.
+
+Hence, $\frac{\hat{\beta}_i-\beta_i}{\hat{\sigma} \sqrt{(X'X)^{-1}_{ii}}}$
+
+will be a t distribution with n-p-1 degrees of freedom.
+
+Now we are ready to do hypothesis testing for the relationship of $X_i$ with Y.
+
+For that we will need to test $H_0:\beta_i=0$ vs $Ha:\beta_i\neq0$.
+
+The test statistic under the H0:
+
+$t_{\beta_i}=\frac{\hat{\beta}_i-0}{\hat{\sigma} \sqrt{(X'X)^{-1}_{ii}}}$
+
+and follows the t distribution with n-p-1 degrees of freedom.
+
+We calculate the p-value of the test as the area beyond the absolute value of the test statistic:
+
+2\*pt(q=abs($t_{\beta_i}$),df=nrow(X)-ncol(X),lower.tail=FALSE)
+
+*Example*
+
+```{r}
+summary(chinstrap_model)
+
+T1 <- (-3211.947)/956.804
+2*pt(q=abs(T1),df=nrow(X)-ncol(X),lower.tail=FALSE)
+```
+
+# Tasks
+
+## Task 1
+
+Consider the chinstrap data again and create the model that predicts the mass of penguins using flipper length, bill length and bill depth.
+
+### Write the formula of the model
+
+```{r}
+#penguin mass = corr(flipper & bill lengths aswell as bill depth)
+chinstrap_model <- lm(body_mass_g ~ bill_length_mm + flipper_length_mm + bill_depth_mm, data = chinstrap)
+chinstrap_model
+```
+
+### Extract the incidence matrix X and the vector Y of the response variable data
+
+```{r}
+Y = chinstrap$body_mass_g
+Z = model.matrix(~bill_length_mm + flipper_length_mm + bill_depth_mm,data=chinstrap)
+head(Z)
+```
+
+### Using formulas find the coefficients of the model
+
+```{r}
+#Does the inverse exist ?
+det(t(Z)%*%Z) != 0
+
+# Find beta hat
+ZTZ <-t(Z)%*%Z
+beta_hat <- inv(ZTZ)%*%t(Z)%*%Y
+beta_hat
+```
+
+### Usimg lm find the coefficient of the model and compare them to your result in the previous question are they close?
+
+```{r}
+chinstrap_model <- lm(body_mass_g ~ bill_length_mm + flipper_length_mm + bill_depth_mm, data = chinstrap)
+chinstrap_model
+```
+
+### Use the tvalues of the summary and calculate the p-value of the tests $H_0:\beta_i=0$ vs $Ha:\beta_i\neq0$ for every i.
+
+```{r}
+# # Get t-values from the summary object
+# t_values <- sum_model$coefficients[, "t value"]
+# 
+# # Calculate degrees of freedom
+# df <- sum_model$df[2]
+# 
+# # Calculate two-tailed p-values
+# p_values <- 2 * pt(abs(t_values), df)
+# 
+# # Display the results
+# results <- data.frame(
+#   Coefficient = rownames(sum_model$coefficients),
+#   t_value = t_values,
+#   p_value = p_values
+# )
+# 
+# print(results)
+```
+
+### Which variables are linearly related with Y, with significance level 0.05?
+
+```{r}
+summary(chinstrap_model)
+
+T1 <- (-3211.947)/956.804
+2*pt(q=abs(T1),df=nrow(X)-ncol(X),lower.tail=FALSE)
+#all excep bill length but i feel like that just makes sense...
+```

@@ -1,0 +1,154 @@
+---
+title: "In-class assignment 2"
+author: "STT 461"
+date: "2024-01-10"
+output: pdf_document
+---
+
+
+## Data types
+
+Below are the basic data types that we will use for this course:
+
+**numeric**
+Real numbers, stored as some number of decimal places and an exponent. 
+
+If you type x <- 2, then x will be stored as numeric data.
+```{r}
+x <- 2
+x
+str(x)
+```
+**integer**
+
+Integers. If you type x <- 2L, then x will be stored as an integer.3 When reading data in from files, R will detect if all elements of a vector are integers and store that data as integer type.
+
+```{r}
+x <- 2L
+x
+str(x)
+```
+
+**character**
+
+A collection of characters, also called a string. If you type x <- "hello", then x is a character variable. Compare str("hello")
+
+```{r}
+x <- "hello"
+x
+str(x)
+```
+
+**logical** 
+
+Either TRUE or FALSE. The operators !, &, and | perform Boolean logic NOT, AND, and OR, respectively, on logical data.
+
+**factor**
+Factor data takes on values in a predefined set. The possible values are called the levels. Levels are stored efficiently as numbers, and their names are only used for output. For example, a rating variable might take values high, medium, and low. A variable continent could be set up to allow only entries of Africa, Antarctica, Asia, Australia, Europe, North America, or South America. Factor type data is common in statistics, and many R functions only work properly when data is in factor form.
+
+
+## Simulating Probability
+
+```{r}
+sample(x = 1:10, size = 1) #From a list of numbers 1-10 pick one, note this is without replacement
+
+sample(x = 1:10, size = 20, replace = TRUE) #list of numbers 1-10 pick 20, this is with replacement
+```
+
+If you run the above code many time do get the same output?
+
+```{r}
+set.seed(20)
+sample(x = 1:10, size = 1)
+sample(x = 1:10, size = 20, replace = TRUE)
+```
+
+What about now?
+
+**Example of simulating probabilities**
+In the United States, human blood comes in four types: O, A, B, and AB. These types occur with the following probability distribution:
+ 
+Type |	A	|AB	|B|	O|
+------|------|------|------|------|
+Probability | 0.40 | 0.04 | 0.11 | 0.45
+
+We can sample thirty blood types from this distribution by defining a vector of blood types and a vector of their probabilities:
+
+```{r}
+bloodtypes <- c("O", "A", "B", "AB") 
+bloodprobs <- c(0.45, 0.40, 0.11, 0.04)
+sample(x = bloodtypes, size = 30, prob = bloodprobs, replace = TRUE)
+
+```
+
+Observe that a large sample reproduces the original probabilities with reasonable accuracy:
+
+```{r}
+sim_data <- sample(
+x = bloodtypes, size = 10000, prob = bloodprobs, replace = TRUE
+)
+table(sim_data)
+
+```
+
+Simulated Probabilities 
+```{r}
+table(sim_data)/10000
+```
+
+## In-class practice
+
+### Task 1
+
+1. Consider the built-in data frame *airquality*.
+2. How many observations of how many variables are there? 6
+3. What are the names of the variables? Ozone, Solar.R, Wind, Temp, Month, Day
+4. What type of data is each variable? See Below
+5. Do you agree with the data type that has been given to each variable? What would have been some alternative choices? i personally think it wouldve been better for people to use doubles on all of these maybe months could have been turned into strings but unsure if keeping it as integer works better
+```{r}
+airquality
+typeof(airquality$Ozone)
+typeof(airquality$Solar.R)
+typeof(airquality$Wind)
+typeof(airquality$Temp)
+typeof(airquality$Month)
+typeof(airquality$Day)
+```
+
+### Task 2
+A hat contains slips of paper numbered 1 through 6. You draw two slips of paper at random from the hat, without replacing the first slip into the hat.
+
+1. Write out the sample space S for this experiment.
+2. Write out the event E, “the sum of the numbers on the slips of paper is 4.”
+3. Find P(E).
+4. Let F be the event “the larger number minus the smaller number is 0.” 
+What is P(F)?
+```{r}
+x <- c(1,2,3,4,5,6)
+S<-sample(x, size=2, replace = FALSE, prob = NULL)
+E <- S[0]+S[1]=4
+```
+
+### Task 3
+
+Suppose the proportion of M&M’s by color is:
+
+Yellow |	Red	| Orange | Brown | Green | Blue
+------- | -------| -------| -------|-------| -------|
+0.14	|0.13| 0.20 |	0.12|	0.20|	0.21
+
+What is the probability that a randomly selected M&M is not green?
+What is the probability that a randomly selected M&M is red, orange, or yellow?
+Estimate the probability that a random selection of four M&M’s will contain a blue one.
+Estimate the probability that a random selection of six M&M’s will contain all six colors.
+```{r}
+MMtype <- c('yellow', 'red', 'orange', 'brown', 'green', 'blue')
+MMprob <- c(.14, .13, .2, .12, .2, .21)
+MM <- sample(x = MMtype, size = 1, prob = MMprob, replace = TRUE)
+probNG = 1-.2
+ProbROY = .14+.13+.2
+
+MM_data <- sample(x=MMtype, size=10000, prob=MMprob, replace = TRUE)
+table(MM_data)
+```
+
